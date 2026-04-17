@@ -3,6 +3,10 @@ import { getDeadlines, initDeadlines } from './deadlines.js';
 
 let currentDate = new Date();
 
+function getVisibleCalendarDeadlines() {
+    return getDeadlines().filter(deadline => !deadline.completed);
+}
+
 export async function initCalendar() {
     await initDeadlines(); // загружаем дедлайны перед первым рендером
     renderCalendar();
@@ -31,7 +35,7 @@ export function renderCalendar() {
 
     const offset = getCalendarOffset(new Date(year, month, 1));
     const daysInMonth = new Date(year, month + 1, 0).getDate();
-    const deadlines = getDeadlines();
+    const deadlines = getVisibleCalendarDeadlines();
 
     for (let i = 0; i < offset; i++) {
         grid.appendChild(Object.assign(document.createElement('div'), { className: 'calendar-day empty' }));
@@ -75,9 +79,9 @@ function openDayModal(date) {
     const d = String(date.getDate()).padStart(2, '0');
     const dateStr = `${y}-${m}-${d}`;
     
-    const dayDeadlines = getDeadlines().filter(dl => {
+    const dayDeadlines = getVisibleCalendarDeadlines().filter(dl => {
         const dlDate = formatDate(dl.date);
-        return dlDate === dateStr;
+        return dlDate === dateStr && !dl.completed;
     });
     document.getElementById('modal-date').textContent = date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
     const eventsEl = document.getElementById('modal-events');
@@ -91,3 +95,5 @@ function openDayModal(date) {
         : 'Нет дедлайнов';
     document.getElementById('day-modal').classList.add('active');
 }
+
+window.renderCalendar = renderCalendar;

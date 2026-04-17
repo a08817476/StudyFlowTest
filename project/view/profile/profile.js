@@ -6,6 +6,19 @@ let currentUser = null;
 
 document.addEventListener('DOMContentLoaded', initProfile);
 
+function getCurrentUserId() {
+    return currentUser?.id ?? currentUser?.userId ?? null;
+}
+
+function normalizeStoredUser(user) {
+    if (!user) return user;
+    return {
+        ...user,
+        id: user.id ?? user.userId ?? null,
+        userId: user.userId ?? user.id ?? null
+    };
+}
+
 /**
  * Инициализация профиля
  */
@@ -15,7 +28,8 @@ async function initProfile() {
         window.location.href = '../auth/auth.html';
         return;
     }
-    currentUser = JSON.parse(userStr);
+    currentUser = normalizeStoredUser(JSON.parse(userStr));
+    localStorage.setItem('deadlinehub_current_user', JSON.stringify(currentUser));
 
     // 1. Отображаем данные из локального хранилища (мгновенно)
     renderUserData(currentUser);
@@ -33,10 +47,12 @@ async function initProfile() {
  */
 async function fetchUserProfile() {
     try {
-        const response = await fetch(`/api/user/${currentUser.id}`);
+        const response = await fetch('/api/auth/me', {
+            credentials: 'include'
+        });
         if (!response.ok) throw new Error('Ошибка сети');
 
-        const user = await response.json();
+        const user = normalizeStoredUser(await response.json());
 
         // Обновляем UI и локальную сессию
         renderUserData(user);
@@ -78,15 +94,18 @@ function renderUserData(user) {
 async function saveGroup() {
     const groupSelect = document.getElementById('group-select');
     const group = groupSelect.value;
+    const userId = getCurrentUserId();
 
     if (!group) return alert('Пожалуйста, выберите группу');
+    if (!userId) return alert('Не удалось определить пользователя');
 
     try {
         // 1. Отправляем запрос на обновление группы в профиле
         // Наш сервер в этот момент сам запустит fetchAndSaveScheduleByGroup
-        const response = await fetch(`/api/user/${currentUser.id}/group`, {
+        const response = await fetch(`/api/user/${userId}/group`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
             body: JSON.stringify({ group: group })
         });
 
@@ -113,10 +132,17 @@ async function saveGroup() {
  * СМЕНА АВАТАРА
  */
 async function setAvatar(url) {
+    const userId = getCurrentUserId();
+    if (!userId) {
+        alert('Не удалось определить пользователя');
+        return;
+    }
+
     try {
-        const response = await fetch(`/api/user/${currentUser.id}/avatar`, {
+        const response = await fetch(`/api/user/${userId}/avatar`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
             body: JSON.stringify({ avatarUrl: url })
         });
 
@@ -149,7 +175,7 @@ window.logout = logout;
  * ДРУЗЬЯ (пока LocalStorage)
  */
 function loadFriends() {
-    const friends = JSON.parse(localStorage.getItem(`friends_${currentUser.id}`) || '[]');
+    const friends = JSON.parse(localStorage.getItem(`friends_${getCurrentUserId()}`) || '[]');
     const container = document.getElementById('friends-list');
     const countEl = document.getElementById('friends-count');
 
@@ -181,7 +207,14 @@ function updateStats() {
 
 function logout() {
     if (confirm('Вы уверены, что хотите выйти?')) {
-        localStorage.removeItem('deadlinehub_current_user');
-        window.location.href = '../auth/auth.html';
+        fetch('/api/auth/logout', {
+            method: 'POST',
+            credentials: 'include'
+        })
+            .catch(err => console.error('Ошибка выхода:', err))
+            .finally(() => {
+                localStorage.removeItem('deadlinehub_current_user');
+                window.location.href = '../auth/auth.html';
+            });
     }
 }

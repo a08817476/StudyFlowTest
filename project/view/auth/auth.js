@@ -9,8 +9,15 @@ let registeredUser = null;
  * Выход из системы
  */
 export function logout() {
-    localStorage.removeItem('deadlinehub_current_user');
-    window.location.href = '../auth/auth.html';
+    fetch('/api/auth/logout', {
+        method: 'POST',
+        credentials: 'include'
+    })
+        .catch(err => console.error('Ошибка выхода:', err))
+        .finally(() => {
+            localStorage.removeItem('deadlinehub_current_user');
+            window.location.href = '../auth/auth.html';
+        });
 }
 
 /**
@@ -62,6 +69,7 @@ export async function register() {
         const response = await fetch('/api/auth/register', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
             body: JSON.stringify({ username, email, password })
         });
 
@@ -90,6 +98,7 @@ export async function login() {
         const response = await fetch('/api/auth/login', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
             body: JSON.stringify({ login: loginVal, password })
         });
 
@@ -124,6 +133,7 @@ async function finishSetup() {
         const response = await fetch(`/api/user/${registeredUser.id}/group`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
             body: JSON.stringify({ group })
         });
 

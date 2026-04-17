@@ -53,10 +53,28 @@ app.post("/api/auth/register", async (req, res) => {
              RETURNING id, name, login, email, "group", avatar`,
             [username, email, hash, 'https://i.pravatar.cc/150?u=' + username]
         );
-        res.status(201).json(result.rows[0]);
+
+        const user = result.rows[0];
+
+        req.session.regenerate((sessionErr) => {
+            if (sessionErr) {
+                console.error("Ошибка создания сессии после регистрации:", sessionErr);
+                return res.status(500).json({ error: "Аккаунт создан, но не удалось открыть сессию" });
+            }
+
+            req.session.userId = user.id;
+            req.session.group = user.group || null;
+
+            res.status(201).json(user);
+        });
     } catch (err) {
-        console.error("Ошибка регистрации:", err.message);
-        res.status(400).json({ error: "Логин или Email уже заняты" });
+        console.error("Ошибка регистрации:", err);
+
+        if (err.code === "23505") {
+            return res.status(400).json({ error: "Логин или Email уже заняты" });
+        }
+
+        res.status(500).json({ error: "Ошибка подключения к базе данных или сервера" });
     }
 });
 
@@ -100,6 +118,7 @@ app.post("/api/auth/login", async (req, res) => {
             console.log(`Пользователь ${user.login} (ID: ${user.id}) вошёл, сессия: ${req.session.id}`);
 
             res.json({
+                id: user.id,
                 userId: user.id,
                 name: user.name,
                 login: user.login,
@@ -232,7 +251,7 @@ app.get('/api/deadlines', async (req, res) => {
     try {
         const result = await pool.query(`
             SELECT d.id, d.subject, d.title, to_char(d.date, 'YYYY-MM-DD') as date, d.time, d.description, d.tag,
-                   ud.completed
+                   ud.completed, ud.user_id
             FROM deadlines d
             JOIN user_deadlines ud ON d.id = ud.deadline_id
             WHERE ud.user_id = $1
@@ -267,8 +286,8 @@ app.post('/api/deadlines', async (req, res) => {
         const deadlineId = deadlineRes.rows[0].id;
 
         await pool.query(`
-            INSERT INTO user_deadlines (user_id, deadline_id, completed)
-            VALUES ($1, $2, false)
+            INSERT INTO user_deadlines (user_id, deadline_id, is_owner, completed)
+            VALUES ($1, $2, true, false)
         `, [userId, deadlineId]);
 
         res.status(201).json({

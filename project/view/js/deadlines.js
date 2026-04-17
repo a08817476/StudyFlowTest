@@ -3,6 +3,9 @@ import { getScheduleData } from './schedule.js';
 
 let deadlines = [];
 let editingDeadlineId = null;
+let activeTagFilter = 'all';
+let hideCompletedDeadlines = false;
+
 function formatDate(dateStr) {
     if (!dateStr) return '';
     // Если это ISO строка (содержит 'T'), берём только дату
@@ -29,17 +32,38 @@ export async function initDeadlines() {
             }
             throw new Error('Ошибка сети');
         }
-        deadlines = await response.json();
+        const currentUser = JSON.parse(localStorage.getItem('deadlinehub_current_user') || 'null');
+        const currentUserId = currentUser?.userId ?? currentUser?.id ?? null;
+        const data = await response.json();
+        deadlines = currentUserId
+            ? data.filter(deadline => deadline.user_id === currentUserId)
+            : data;
         updateSubjectSelect();
         renderDeadlines();
+        window.renderCalendar?.();
     } catch (err) {
         console.error("Ошибка при загрузке дедлайнов:", err);
         deadlines = [];
         renderDeadlines();
+        window.renderCalendar?.();
     }
 }
 
 export function getDeadlines() { return deadlines; }
+
+function normalizeTag(tag) {
+    return String(tag || '').trim();
+}
+
+function getAvailableTags() {
+    return Array.from(
+        new Set(
+            deadlines
+                .map(deadline => normalizeTag(deadline.tag))
+                .filter(Boolean)
+        )
+    ).sort((a, b) => a.localeCompare(b, 'ru'));
+}
 
 export function updateSubjectSelect() {
     const select = document.getElementById('deadline-subject');
@@ -57,8 +81,65 @@ export function updateSubjectSelect() {
     ).join('');
 }
 
+function updateTagOptions() {
+    const datalist = document.getElementById('deadline-tag-options');
+    if (!datalist) return;
+
+    datalist.innerHTML = getAvailableTags().map(tag =>
+        `<option value="${escapeHtml(tag)}"></option>`
+    ).join('');
+}
+
+function renderTagFilters() {
+    const container = document.getElementById('deadline-tag-filters');
+    if (!container) return;
+
+    const tags = getAvailableTags();
+    const buttons = [
+        { key: 'all', label: 'Все' },
+        ...tags.map(tag => ({ key: tag, label: tag }))
+    ];
+
+    container.innerHTML = buttons.map(button => `
+        <button
+            class="deadline-tag-filter ${button.key === activeTagFilter ? 'active' : ''}"
+            type="button"
+            data-tag="${escapeHtml(button.key)}"
+        >
+            ${escapeHtml(button.label)}
+        </button>
+    `).join('');
+
+    container.querySelectorAll('.deadline-tag-filter').forEach(button => {
+        button.addEventListener('click', () => {
+            activeTagFilter = button.dataset.tag || 'all';
+            renderDeadlines();
+        });
+    });
+}
+
+function updateCompletedToggleButton() {
+    const button = document.getElementById('toggle-completed-visibility');
+    if (!button) return;
+
+    button.textContent = hideCompletedDeadlines ? 'Показывать выполненные' : 'Скрывать выполненные';
+    button.classList.toggle('active', hideCompletedDeadlines);
+}
+
+function bindCompletedToggleButton() {
+    const button = document.getElementById('toggle-completed-visibility');
+    if (!button || button.dataset.bound === 'true') return;
+
+    button.addEventListener('click', () => {
+        hideCompletedDeadlines = !hideCompletedDeadlines;
+        renderDeadlines();
+    });
+    button.dataset.bound = 'true';
+}
+
 export async function saveDeadline() {
     const subject = document.getElementById('deadline-subject').value;
+    const tag = normalizeTag(document.getElementById('deadline-tag')?.value);
     const title = document.getElementById('deadline-title').value;
     const date = document.getElementById('deadline-date').value;
     const time = document.getElementById('deadline-time').value;
@@ -66,7 +147,7 @@ export async function saveDeadline() {
 
     if (!title || !date) return alert('Заполните название и дату');
 
-    const deadlineData = { subject, title, date, time, description };
+    const deadlineData = { subject, title, date, time, description, tag: tag || null };
 
     try {
         let response;
@@ -123,6 +204,7 @@ export async function toggleDeadlineCompletion(id, completed) {
             const deadline = deadlines.find(d => d.id === id);
             if (deadline) deadline.completed = completed;
             renderDeadlines();  // перерисовываем для обновления стиля
+            window.renderCalendar?.();
         } else {
             alert('Ошибка обновления статуса');
         }
@@ -136,6 +218,7 @@ export function editDeadline(d) {
     editingDeadlineId = d.id;
     document.getElementById('deadline-modal-title').textContent = '✏️ Редактировать';
     document.getElementById('deadline-subject').value = d.subject || '';
+    document.getElementById('deadline-tag').value = d.tag || '';
     document.getElementById('deadline-title').value = d.title;
     document.getElementById('deadline-date').value = d.date;
     document.getElementById('deadline-time').value = d.time || '';
@@ -147,6 +230,7 @@ export function openAddDeadlineModal() {
     editingDeadlineId = null;
     document.getElementById('deadline-modal-title').textContent = '➕ Добавить дедлайн';
     document.querySelectorAll('#deadline-modal input, #deadline-modal textarea').forEach(i => i.value = '');
+    updateTagOptions();
     document.getElementById('deadline-modal').classList.add('active');
 }
 
@@ -158,39 +242,81 @@ export function renderDeadlines() {
     const container = document.getElementById('deadlines-list');
     if (!container) return;
 
+    const availableTags = getAvailableTags();
+    if (activeTagFilter !== 'all' && !availableTags.includes(activeTagFilter)) {
+        activeTagFilter = 'all';
+    }
+
+    updateTagOptions();
+    renderTagFilters();
+    bindCompletedToggleButton();
+    updateCompletedToggleButton();
+
     if (!deadlines || deadlines.length === 0) {
         container.innerHTML = '<div style="text-align: center; padding: 40px; color: #aaa;">🎉 Нет дедлайнов!</div>';
         return;
     }
 
-    const sorted = [...deadlines].sort((a, b) => new Date(a.date) - new Date(b.date));
+    const filtered = deadlines.filter(deadline => {
+        const matchesTag = activeTagFilter === 'all' || normalizeTag(deadline.tag) === activeTagFilter;
+        const matchesCompletedVisibility = !hideCompletedDeadlines || !deadline.completed;
+        return matchesTag && matchesCompletedVisibility;
+    });
+
+    if (filtered.length === 0) {
+        container.innerHTML = '<div style="text-align: center; padding: 40px; color: #aaa;">Нет дедлайнов по текущим фильтрам.</div>';
+        return;
+    }
+
+    const sorted = [...filtered].sort((a, b) => new Date(a.date) - new Date(b.date));
 
     container.innerHTML = sorted.map(d => {
         const diff = Math.ceil((new Date(d.date) - new Date()) / (1000 * 60 * 60 * 24));
-        const daysText = diff === 0 ? 'Сегодня' : diff === 1 ? 'Завтра' : diff < 0 ? 'Просрочено' : `Через ${diff} дн.`;
+        const daysText = d.completed
+            ? 'Выполнено'
+            : diff === 0
+                ? 'Сегодня'
+                : diff === 1
+                    ? 'Завтра'
+                    : diff < 0
+                        ? 'Просрочено'
+                        : `Через ${diff} дн.`;
 
         const completedClass = d.completed ? 'deadline-completed' : '';
         const checkedAttr = d.completed ? 'checked' : '';
+        const statusClass = d.completed ? 'status-completed' : diff < 0 ? 'status-overdue' : 'status-active';
+        const descriptionHtml = d.description
+            ? `<p class="deadline-description">${escapeHtml(d.description)}</p>`
+            : '';
+        const completedBadge = d.completed
+            ? '<span class="deadline-state-badge">Готово</span>'
+            : '';
+        const tagBadge = normalizeTag(d.tag)
+            ? `<span class="deadline-tag-badge">${escapeHtml(d.tag)}</span>`
+            : '';
 
         return `
             <div class="deadline-card ${completedClass}">
                 <button class="delete-deadline" onclick="window.deleteDeadline(${d.id})">×</button>
                 <div class="deadline-header">
                     <div class="deadline-info">
-                        <div style="display: flex; align-items: center; gap: 8px;">
+                        <div class="deadline-title-row">
                             <input type="checkbox" 
                                    class="deadline-checkbox" 
                                    onchange="window.toggleDeadlineCompletion(${d.id}, this.checked)" 
                                    ${checkedAttr}>
-                            <h3>${escapeHtml(d.title)}</h3>
+                            <h3 class="deadline-title">${escapeHtml(d.title)}</h3>
+                            ${completedBadge}
                         </div>
                         <span class="subject-tag">${escapeHtml(d.subject)}</span>
+                        ${tagBadge}
                     </div>
                     <div class="deadline-time">
-                        <div class="time-left">${daysText}</div>
+                        <div class="time-left ${statusClass}">${daysText}</div>
                         <div class="deadline-date">${formatDate(d.date)} ${d.time ? d.time : ''}</div>
                     </div>
                 </div>
+                ${descriptionHtml}
                 <button class="edit-deadline-btn" onclick='window.editDeadline(${JSON.stringify(d)})'>✏️ Редактировать</button>
             </div>`;
     }).join('');

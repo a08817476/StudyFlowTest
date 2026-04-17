@@ -100,6 +100,12 @@
                             <span>+</span> Добавить дедлайн
                         </button>
                     </div>
+                    <div class="deadline-filters-bar">
+                        <div id="deadline-tag-filters" class="deadline-tag-filters"></div>
+                        <button id="toggle-completed-visibility" class="toggle-completed-btn" type="button">
+                            Скрывать выполненные
+                        </button>
+                    </div>
                     <div id="deadlines-list" class="deadlines-list"></div>
                 </div>
             </div>
@@ -120,6 +126,11 @@
             <div class="form-group">
                 <label>Предмет</label>
                 <select id="deadline-subject"></select>
+            </div>
+            <div class="form-group">
+                <label>Тег или категория</label>
+                <input type="text" id="deadline-tag" list="deadline-tag-options" placeholder="Например: Учёба, Важно, Курсовая">
+                <datalist id="deadline-tag-options"></datalist>
             </div>
             <div class="form-group">
                 <label>Название работы</label>

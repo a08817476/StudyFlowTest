@@ -4,8 +4,8 @@ const pool = new Pool({
   host: 'localhost',
   port: 5432,
   user: 'postgres',
-  password: '0258',
-  database: 'postgres'
+  password: '123',
+  database: 'StudyFloww'
 });
 
 module.exports = pool;
