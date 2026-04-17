@@ -19,6 +19,31 @@ body {
     color: white;
 }
 
+.theme-toggle-btn {
+    border: 1px solid rgba(0, 245, 255, 0.2);
+    background: rgba(255, 255, 255, 0.05);
+    color: #eafcff;
+    border-radius: 999px;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    font-size: 20px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+    backdrop-filter: blur(10px);
+    line-height: 1;
+}
+
+.theme-toggle-btn:hover {
+    transform: translateY(-1px);
+    background: rgba(0, 245, 255, 0.12);
+    box-shadow: 0 8px 18px rgba(0, 245, 255, 0.18);
+}
+
 .auth-container {
     width: 100%;
     max-width: 450px;
@@ -33,6 +58,11 @@ body {
     border: 1px solid rgba(0, 245, 255, 0.3);
     box-shadow: 0 8px 32px rgba(0, 245, 255, 0.1);
     animation: fadeIn 0.5s ease;
+}
+
+.auth-theme-toggle {
+    margin-left: auto;
+    margin-bottom: 20px;
 }
 
 /* Логотип */
@@ -289,4 +319,71 @@ body {
     .auth-card, .auth-modal-content {
         padding: 24px;
     }
+}
+
+html[data-theme="light"] body {
+    background:
+        radial-gradient(circle at top left, rgba(100, 149, 237, 0.10), transparent 20%),
+        radial-gradient(circle at top right, rgba(165, 180, 252, 0.10), transparent 18%),
+        linear-gradient(180deg, #f5f7fb 0%, #eef2f7 100%);
+    color: #111827;
+}
+
+html[data-theme="light"] .auth-card,
+html[data-theme="light"] .auth-modal-content {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.99), rgba(251, 252, 254, 0.98));
+    border-color: rgba(15, 23, 42, 0.07);
+    box-shadow:
+        0 12px 30px rgba(15, 23, 42, 0.06),
+        0 2px 8px rgba(15, 23, 42, 0.03);
+}
+
+html[data-theme="light"] .auth-tabs {
+    background: #eef2f7;
+}
+
+html[data-theme="light"] .theme-toggle-btn {
+    background: rgba(255, 255, 255, 0.92);
+    color: #111827;
+    border-color: rgba(15, 23, 42, 0.08);
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.06);
+}
+
+html[data-theme="light"] .auth-tab {
+    color: #6b7280;
+}
+
+html[data-theme="light"] .form-group label,
+html[data-theme="light"] .auth-modal-content p {
+    color: #6b7280;
+}
+
+html[data-theme="light"] .form-group input,
+html[data-theme="light"] .styled-select {
+    background: #f8fafc;
+    border-color: rgba(15, 23, 42, 0.08);
+    color: #111827;
+}
+
+html[data-theme="light"] .styled-select option {
+    background: #ffffff;
+    color: #111827;
+}
+
+html[data-theme="light"] .styled-select optgroup {
+    background: #f8fafc;
+    color: #374151;
+}
+
+html[data-theme="light"] .auth-modal-content h3 {
+    color: #111827;
+}
+
+html[data-theme="light"] .skip-link {
+    color: #6b7280;
+}
+
+html[data-theme="light"] .error-message {
+    background: rgba(239, 68, 68, 0.08);
+    color: #dc2626;
 }

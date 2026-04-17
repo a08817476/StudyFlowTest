@@ -505,3 +505,103 @@ input:checked + .slider:before {
     opacity: 0.8;          /* Легкий эффект при наведении, чтобы юзер видел: это кнопка */
     transition: 0.2s;
 }
+
+html[data-theme="light"] .profile-sidebar,
+html[data-theme="light"] .profile-section,
+html[data-theme="light"] .modal-content {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.99), rgba(251, 252, 254, 0.98));
+    border-color: rgba(15, 23, 42, 0.07);
+    box-shadow:
+        0 12px 30px rgba(15, 23, 42, 0.06),
+        0 2px 8px rgba(15, 23, 42, 0.03);
+}
+
+html[data-theme="light"] .profile-info h2,
+html[data-theme="light"] .friend-name {
+    color: #111827;
+}
+
+html[data-theme="light"] .profile-email,
+html[data-theme="light"] .stat-label,
+html[data-theme="light"] .group-info,
+html[data-theme="light"] .friend-group,
+html[data-theme="light"] .empty-friends {
+    color: #6b7280;
+}
+
+html[data-theme="light"] .profile-username,
+html[data-theme="light"] .stat-value,
+html[data-theme="light"] .profile-section h3 {
+    color: #374151;
+}
+
+html[data-theme="light"] .profile-stats,
+html[data-theme="light"] .settings-item {
+    border-color: rgba(17, 48, 74, 0.08);
+}
+
+html[data-theme="light"] .group-select,
+html[data-theme="light"] .friend-search,
+html[data-theme="light"] .group-search {
+    background: #f8fafc;
+    border-color: rgba(15, 23, 42, 0.08);
+    color: #111827;
+}
+
+html[data-theme="light"] .save-group-btn,
+html[data-theme="light"] .add-friend-btn,
+html[data-theme="light"] .change-avatar-btn,
+html[data-theme="light"] .back-to-main-btn {
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    color: #f8fdff;
+    border: 1px solid rgba(37, 99, 235, 0.08);
+    box-shadow: 0 12px 24px rgba(37, 99, 235, 0.18);
+}
+
+html[data-theme="light"] .save-group-btn:hover,
+html[data-theme="light"] .add-friend-btn:hover,
+html[data-theme="light"] .change-avatar-btn:hover,
+html[data-theme="light"] .back-to-main-btn:hover {
+    background: linear-gradient(135deg, #1d4ed8, #1e40af);
+    color: #ffffff;
+    transform: translateY(-1px);
+}
+
+html[data-theme="light"] .friend-card {
+    background: #f8fafc;
+}
+
+html[data-theme="light"] .friend-card:hover {
+    background: #eef2f7;
+}
+
+html[data-theme="light"] .slider {
+    background-color: #cedbe8;
+}
+
+html[data-theme="light"] .logout-btn-full {
+    background: rgba(239, 68, 68, 0.08);
+    color: #dc2626;
+}
+
+html[data-theme="light"] .modal-buttons .cancel-btn {
+    background: linear-gradient(135deg, #fff1f2, #ffe4e6);
+    color: #be123c;
+    border: 1px solid rgba(190, 24, 93, 0.14);
+    box-shadow: 0 8px 18px rgba(190, 24, 93, 0.08);
+}
+
+html[data-theme="light"] .modal-buttons .cancel-btn:hover {
+    background: linear-gradient(135deg, #ffe4e6, #fecdd3);
+    color: #9f1239;
+}
+
+html[data-theme="light"] .group-select optgroup {
+    background-color: #f8fafc;
+    color: #374151;
+}
+
+html[data-theme="light"] .group-select option {
+    background-color: #ffffff;
+    color: #111827;
+}

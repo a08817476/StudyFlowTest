@@ -23,6 +23,10 @@
     box-sizing: border-box;
 }
 
+html, body, button, input, select, textarea, .header, .side-nav, .profile-section, .profile-sidebar, .auth-card, .auth-modal-content, .deadline-card, .schedule-table, .week-navigation, .month-header, .calendar-day {
+    transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
 body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
     background: linear-gradient(135deg, #0a0a0a 0%, #0f0f1a 100%);
@@ -81,6 +85,31 @@ body {
     display: flex;
     align-items: center;
     gap: 20px;
+}
+
+.theme-toggle-btn {
+    border: 1px solid rgba(0, 245, 255, 0.2);
+    background: rgba(255, 255, 255, 0.05);
+    color: #eafcff;
+    border-radius: 999px;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    font-size: 20px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+    backdrop-filter: blur(10px);
+    line-height: 1;
+}
+
+.theme-toggle-btn:hover {
+    transform: translateY(-1px);
+    background: rgba(0, 245, 255, 0.12);
+    box-shadow: 0 8px 18px rgba(0, 245, 255, 0.18);
 }
 
 .notification-bell {
@@ -1089,6 +1118,10 @@ tr:hover {
     .greeting h1 {
         font-size: 24px;
     }
+
+    .theme-toggle-btn {
+        width: 44px;
+    }
 }
 
 @keyframes fadeIn {
@@ -1311,6 +1344,218 @@ tr:hover {
     .update-info-text {
         font-size: 11px;
     }
+}
+
+html[data-theme="light"] body {
+    background:
+        radial-gradient(circle at top left, rgba(100, 149, 237, 0.10), transparent 20%),
+        radial-gradient(circle at top right, rgba(165, 180, 252, 0.10), transparent 18%),
+        linear-gradient(180deg, #f5f7fb 0%, #eef2f7 100%);
+    color: #111827;
+}
+
+html[data-theme="light"] .header,
+html[data-theme="light"] .side-nav,
+html[data-theme="light"] .week-navigation,
+html[data-theme="light"] .schedule-table,
+html[data-theme="light"] .month-header,
+html[data-theme="light"] .deadline-card,
+html[data-theme="light"] .deadline-modal-content,
+html[data-theme="light"] .day-modal-content {
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(251, 252, 254, 0.97));
+    border-color: rgba(15, 23, 42, 0.07);
+    box-shadow:
+        0 12px 30px rgba(15, 23, 42, 0.06),
+        0 2px 8px rgba(15, 23, 42, 0.03);
+}
+
+html[data-theme="light"] .side-nav,
+html[data-theme="light"] .schedule-table,
+html[data-theme="light"] .week-navigation,
+html[data-theme="light"] .month-header {
+    backdrop-filter: blur(12px);
+}
+
+html[data-theme="light"] .greeting p,
+html[data-theme="light"] .day-date,
+html[data-theme="light"] .group-info,
+html[data-theme="light"] .deadline-date,
+html[data-theme="light"] .item-room,
+html[data-theme="light"] .update-info-text,
+html[data-theme="light"] #update-status,
+html[data-theme="light"] .empty-day,
+html[data-theme="light"] .event-details {
+    color: #6b7280;
+}
+
+html[data-theme="light"] .nav-btn,
+html[data-theme="light"] .week-tab,
+html[data-theme="light"] .calendar-day,
+html[data-theme="light"] .schedule-item,
+html[data-theme="light"] .event-card,
+html[data-theme="light"] .form-group input,
+html[data-theme="light"] .form-group select,
+html[data-theme="light"] .form-group textarea,
+html[data-theme="light"] .deadline-description {
+    background: #f8fafc;
+    color: #111827;
+    border-color: rgba(15, 23, 42, 0.08);
+}
+
+html[data-theme="light"] .nav-btn {
+    color: #4b5563;
+    background: rgba(250, 251, 253, 0.98);
+    border: 1px solid rgba(15, 23, 42, 0.06);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+html[data-theme="light"] .nav-btn:hover,
+html[data-theme="light"] .week-tab:hover,
+html[data-theme="light"] .calendar-day:hover {
+    background: #eef2ff;
+    color: #111827;
+}
+
+html[data-theme="light"] .view-header h2,
+html[data-theme="light"] .logo span:last-child {
+    background: linear-gradient(90deg, #111827, #334155);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+html[data-theme="light"] .theme-toggle-btn {
+    background: rgba(255, 255, 255, 0.92);
+    color: #111827;
+    border-color: rgba(15, 23, 42, 0.08);
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.06);
+}
+
+html[data-theme="light"] .theme-toggle-btn:hover {
+    background: #ffffff;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.1);
+}
+
+html[data-theme="light"] .notification-bell,
+html[data-theme="light"] #username-display,
+html[data-theme="light"] .status-icon,
+html[data-theme="light"] .item-time,
+html[data-theme="light"] th,
+html[data-theme="light"] .week-info {
+    color: #4f46e5;
+}
+
+html[data-theme="light"] th {
+    background: #f8fafc;
+    border-bottom-color: rgba(15, 23, 42, 0.08);
+}
+
+html[data-theme="light"] td {
+    border-bottom-color: rgba(16, 48, 74, 0.06);
+}
+
+html[data-theme="light"] tr:hover {
+    background: rgba(241, 245, 249, 0.9);
+}
+
+html[data-theme="light"] .calendar-day.today,
+html[data-theme="light"] .week-tab.active,
+html[data-theme="light"] .nav-btn.active,
+html[data-theme="light"] .add-deadline-btn,
+html[data-theme="light"] .save-btn,
+html[data-theme="light"] .modal-close-btn,
+html[data-theme="light"] .save-group-btn,
+html[data-theme="light"] .auth-btn {
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    color: #f8fdff;
+    box-shadow: 0 14px 28px rgba(37, 99, 235, 0.22);
+}
+
+html[data-theme="light"] .week-btn,
+html[data-theme="light"] .edit-deadline-btn,
+html[data-theme="light"] .back-to-main-btn,
+html[data-theme="light"] .change-avatar-btn,
+html[data-theme="light"] .toggle-completed-btn,
+html[data-theme="light"] .deadline-tag-filter {
+    background: #ffffff;
+    color: #374151;
+    border-color: rgba(15, 23, 42, 0.08);
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+}
+
+html[data-theme="light"] .cancel-btn {
+    background: linear-gradient(135deg, #fff1f2, #ffe4e6);
+    color: #be123c;
+    border: 1px solid rgba(190, 24, 93, 0.14);
+    box-shadow: 0 8px 18px rgba(190, 24, 93, 0.08);
+}
+
+html[data-theme="light"] .cancel-btn:hover {
+    background: linear-gradient(135deg, #ffe4e6, #fecdd3);
+    color: #9f1239;
+}
+
+html[data-theme="light"] .toggle-completed-btn.active,
+html[data-theme="light"] .deadline-tag-filter.active {
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    color: #f8fdff;
+}
+
+html[data-theme="light"] .subject-tag {
+    background: linear-gradient(135deg, #eff6ff, #e0ecff);
+    color: #1d4ed8;
+    border-color: rgba(37, 99, 235, 0.12);
+    text-shadow: none;
+}
+
+html[data-theme="light"] .deadline-tag-badge {
+    background: linear-gradient(135deg, #fff7ed, #ffedd5);
+    color: #c2410c;
+    border-color: rgba(194, 65, 12, 0.1);
+}
+
+html[data-theme="light"] .deadline-card.deadline-completed {
+    background: linear-gradient(180deg, #f0fdf4, #ecfdf3);
+    border-left-color: #16a34a;
+    box-shadow: 0 16px 32px rgba(22, 163, 74, 0.09);
+}
+
+html[data-theme="light"] .deadline-card.deadline-completed .deadline-title,
+html[data-theme="light"] .deadline-card.deadline-completed .deadline-date,
+html[data-theme="light"] .deadline-card.deadline-completed .deadline-description {
+    color: #2f6d46;
+}
+
+html[data-theme="light"] .deadline-card.deadline-completed .subject-tag,
+html[data-theme="light"] .deadline-card.deadline-completed .deadline-tag-badge {
+    color: #166534;
+    border-color: rgba(22, 101, 52, 0.1);
+}
+
+html[data-theme="light"] .delete-deadline,
+html[data-theme="light"] .logout-btn {
+    background: rgba(239, 68, 68, 0.08);
+    color: #dc2626;
+}
+
+html[data-theme="light"] .delete-deadline:hover,
+html[data-theme="light"] .logout-btn:hover,
+html[data-theme="light"] .logout-btn-full:hover {
+    color: #fff;
+}
+
+html[data-theme="light"] .avatar,
+html[data-theme="light"] .profile-avatar-large img {
+    border-color: #cbd5e1;
+}
+
+html[data-theme="light"] ::-webkit-scrollbar-track {
+    background: #eef2f7;
+}
+
+html[data-theme="light"] ::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
 }
 
 

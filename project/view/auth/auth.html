@@ -4,11 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>StudyFlow — Авторизация</title>
+    <script>
+        document.documentElement.dataset.theme = localStorage.getItem('studyflow_theme') || 'dark';
+    </script>
     <link rel="stylesheet" href="auth.css">
 </head>
 <body>
     <div class="auth-container">
         <div class="auth-card">
+            <button class="theme-toggle-btn auth-theme-toggle" type="button" onclick="window.toggleTheme()">☀️</button>
             <div href="/" class="logo-link">
                 <div class="auth-logo">
                     <img src="../img/LogoPNG.png" alt="Logo" class="nav-logo">
@@ -283,6 +287,7 @@
         </div>
     </div>
     
+    <script src="../js/theme.js"></script>
     <script type="module" src="auth.js"></script>
 </body>
 </html>
