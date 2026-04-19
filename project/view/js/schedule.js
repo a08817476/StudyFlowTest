@@ -1,32 +1,34 @@
-import { getMondayBasedDay, getStartOfWeek, getEndOfWeek, formatDateRange, escapeHtml, mapLessonType } from './utils.js';
+// ============================================================================
+// ФАЙЛ: Расписание
+// Здесь загружается, группируется и отображается расписание пользователя.
+// ============================================================================
 
+import { getMondayBasedDay, getStartOfWeek, getEndOfWeek, formatDateRange, escapeHtml, mapLessonType } from "./utils.js";
+
+// БЛОК: Глобальное состояние расписания и навигации по неделям.
 let scheduleData = [];
 let weeks = [];
 let currentWeekIndex = 0;
-let countdownInterval = null; // Для хранения интервала таймера
+let countdownInterval = null;
 
-/**
- * Вспомогательная функция форматирования даты обновления
- */
+// БЛОК: Форматирование даты последнего обновления расписания.
 function formatUpdateDate(dateString) {
     if (!dateString) return "Дата обновления неизвестна";
+
     const date = new Date(dateString);
-    return date.toLocaleString('ru-RU', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
+    return date.toLocaleString("ru-RU", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit"
     });
 }
 
-/**
- * ФУНКЦИЯ ТАЙМЕРА ДЛЯ КНОПКИ
- * Блокирует кнопку и запускает обратный отсчет
- */
+// БЛОК: Таймер блокировки кнопки ручного обновления.
 function startButtonTimer(minutes) {
-    const btnText = document.getElementById('sync-btn-text');
-    const syncBtn = document.getElementById('sync-schedule-btn');
+    const btnText = document.getElementById("sync-btn-text");
+    const syncBtn = document.getElementById("sync-schedule-btn");
 
     if (!btnText || !syncBtn) return;
     if (countdownInterval) clearInterval(countdownInterval);
@@ -37,7 +39,7 @@ function startButtonTimer(minutes) {
     countdownInterval = setInterval(() => {
         const m = Math.floor(seconds / 60);
         const s = seconds % 60;
-        btnText.textContent = `${m}:${s < 10 ? '0' : ''}${s}`;
+        btnText.textContent = `${m}:${s < 10 ? "0" : ""}${s}`;
 
         if (seconds <= 0) {
             clearInterval(countdownInterval);
@@ -45,20 +47,18 @@ function startButtonTimer(minutes) {
             syncBtn.disabled = false;
             countdownInterval = null;
         }
+
         seconds--;
     }, 1000);
 }
 
-/**
- * ФУНКЦИЯ РУЧНОЙ СИНХРОНИЗАЦИИ
- */
+// БЛОК: Ручная синхронизация расписания по кнопке.
 async function syncSchedule() {
-    const syncBtn = document.getElementById('sync-schedule-btn');
-    const btnText = document.getElementById('sync-btn-text');
-    const statusText = document.getElementById('update-status');
-
-    const userStr = localStorage.getItem('deadlinehub_current_user');
+    const syncBtn = document.getElementById("sync-schedule-btn");
+    const btnText = document.getElementById("sync-btn-text");
+    const userStr = localStorage.getItem("deadlinehub_current_user");
     if (!userStr) return;
+
     const currentUser = JSON.parse(userStr);
     const userGroup = currentUser.group;
 
@@ -67,31 +67,28 @@ async function syncSchedule() {
         return;
     }
 
-    // Состояние загрузки
     syncBtn.disabled = true;
-    syncBtn.classList.add('loading');
-    const prevBtnText = btnText.textContent;
+    syncBtn.classList.add("loading");
     btnText.textContent = "Ждите...";
 
     try {
-        const response = await fetch('/api/schedule/sync', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+        const response = await fetch("/api/schedule/sync", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ group: userGroup })
         });
 
         const result = await response.json();
 
         if (response.ok) {
-            // Успех: перегружаем данные и возвращаем кнопку в норму
             await initSchedule();
             btnText.textContent = "Готово!";
-            setTimeout(() => { if(!countdownInterval) btnText.textContent = "Обновить"; }, 3000);
+            setTimeout(() => {
+                if (!countdownInterval) btnText.textContent = "Обновить";
+            }, 3000);
         } else if (response.status === 429) {
-            // Кулдаун: запускаем таймер на кнопке
-            // Пытаемся достать число минут из ошибки или ставим 15 по умолчанию
             const match = result.error.match(/\d+/);
-            const waitTime = match ? parseInt(match[0]) : 15;
+            const waitTime = match ? parseInt(match[0], 10) : 15;
             startButtonTimer(waitTime);
         } else {
             alert(result.error || "Ошибка обновления");
@@ -100,28 +97,26 @@ async function syncSchedule() {
     } catch (err) {
         console.error("Ошибка сети:", err);
         btnText.textContent = "Ошибка";
-        setTimeout(() => { btnText.textContent = "Обновить"; }, 3000);
+        setTimeout(() => {
+            btnText.textContent = "Обновить";
+        }, 3000);
     } finally {
-        syncBtn.classList.remove('loading');
-        // Если таймер не запущен, разблокируем кнопку
+        syncBtn.classList.remove("loading");
         if (!countdownInterval) {
             syncBtn.disabled = false;
         }
     }
 }
 
-/**
- * Инициализация расписания
- */
+// БЛОК: Первая загрузка расписания пользователя.
 export async function initSchedule() {
     try {
-        const userStr = localStorage.getItem('deadlinehub_current_user');
-        const titleElement = document.getElementById('schedule-title');
-        const statusElement = document.getElementById('update-status');
-        const syncBtn = document.getElementById('sync-schedule-btn');
+        const userStr = localStorage.getItem("deadlinehub_current_user");
+        const titleElement = document.getElementById("schedule-title");
+        const statusElement = document.getElementById("update-status");
+        const syncBtn = document.getElementById("sync-schedule-btn");
 
         if (!userStr) {
-            console.warn("Пользователь не авторизован");
             if (titleElement) titleElement.textContent = "📅 Расписание (авторизуйтесь)";
             return;
         }
@@ -129,16 +124,14 @@ export async function initSchedule() {
         const currentUser = JSON.parse(userStr);
         const userGroup = currentUser.group;
 
-        // Привязываем обработчик кнопки
         if (syncBtn && !syncBtn.onclick) {
             syncBtn.onclick = syncSchedule;
         }
 
-        // Заголовок страницы
         if (titleElement) {
             titleElement.textContent = userGroup
                 ? `📅 Расписание: группа ${userGroup}`
-                : `📅 Расписание (группа не выбрана)`;
+                : "📅 Расписание (группа не выбрана)";
         }
 
         if (!userGroup) {
@@ -146,11 +139,9 @@ export async function initSchedule() {
             return;
         }
 
-        // Запрос данных
         const res = await fetch(`/api/schedule?group=${encodeURIComponent(userGroup)}`);
         const json = await res.json();
 
-        // Обновляем текст статуса (справа)
         if (statusElement) {
             statusElement.textContent = `Обновлено: ${formatUpdateDate(json.lastUpdated)}`;
         }
@@ -158,7 +149,6 @@ export async function initSchedule() {
         const data = json.items || [];
         const now = new Date();
         const year = now.getFullYear();
-
         const isSpring = now.getMonth() >= 1 && now.getMonth() <= 7;
         const semStart = isSpring ? new Date(year, 1, 1) : new Date(year, 8, 1);
         const semEnd = isSpring ? new Date(year, 7, 31) : new Date(year + 1, 0, 31);
@@ -169,7 +159,7 @@ export async function initSchedule() {
                 return d >= semStart && d <= semEnd;
             })
             .map(item => ({
-                Дата: new Date(item.start_at).toISOString().split('T')[0],
+                Дата: new Date(item.start_at).toISOString().split("T")[0],
                 Время: item.time_range,
                 Предмет: item.lesson_name,
                 Тип: mapLessonType(item.lesson_type),
@@ -179,19 +169,20 @@ export async function initSchedule() {
             }));
 
         renderSchedule();
-
     } catch (err) {
         console.error("Ошибка загрузки расписания:", err);
-        const statusElement = document.getElementById('update-status');
+        const statusElement = document.getElementById("update-status");
         if (statusElement) statusElement.textContent = "Ошибка загрузки данных";
         renderSchedule();
     }
 }
 
+// БЛОК: Экспорт данных расписания для других модулей.
 export function getScheduleData() { return scheduleData; }
 export function getWeeks() { return weeks; }
 export function getCurrentWeekIndex() { return currentWeekIndex; }
 
+// БЛОК: Группировка занятий по учебным неделям.
 function groupByWeeks(schedule) {
     if (!schedule || schedule.length === 0) return [];
 
@@ -200,6 +191,7 @@ function groupByWeeks(schedule) {
 
     schedule.forEach(item => {
         if (!item.Дата) return;
+
         const date = new Date(item.Дата);
         const realWeekNum = item.week_number;
         const displayWeekNumber = (realWeekNum - minApiWeek) + 1;
@@ -209,22 +201,25 @@ function groupByWeeks(schedule) {
             weeksMap.set(weekKey, {
                 key: weekKey,
                 realWeekNumber: realWeekNum,
-                displayWeekNumber: displayWeekNumber,
+                displayWeekNumber,
                 startDate: getStartOfWeek(date),
                 endDate: getEndOfWeek(date),
                 days: {}
             });
         }
+
         const week = weeksMap.get(weekKey);
         const dayOfWeek = getMondayBasedDay(date);
         if (!week.days[dayOfWeek]) week.days[dayOfWeek] = [];
         week.days[dayOfWeek].push({ ...item, date, dayOfWeek });
     });
+
     return Array.from(weeksMap.values()).sort((a, b) => a.startDate - b.startDate);
 }
 
+// БЛОК: Общая отрисовка расписания.
 function renderSchedule() {
-    const container = document.getElementById('schedule-list');
+    const container = document.getElementById("schedule-list");
     if (!container) return;
 
     if (!scheduleData.length) {
@@ -234,21 +229,23 @@ function renderSchedule() {
 
     weeks = groupByWeeks(scheduleData);
     const today = new Date();
-    const autoIndex = weeks.findIndex(w => today >= w.startDate && today <= w.endDate);
+    const autoIndex = weeks.findIndex(week => today >= week.startDate && today <= week.endDate);
     currentWeekIndex = autoIndex !== -1 ? autoIndex : 0;
 
     renderWeekTabs();
     renderCurrentWeek();
 }
 
+// БЛОК: Отрисовка вкладок с неделями.
 function renderWeekTabs() {
-    const tabsContainer = document.getElementById('week-tabs');
+    const tabsContainer = document.getElementById("week-tabs");
     if (!tabsContainer) return;
-    tabsContainer.innerHTML = '';
+
+    tabsContainer.innerHTML = "";
 
     weeks.forEach((week, index) => {
-        const tab = document.createElement('button');
-        tab.className = `week-tab ${index === currentWeekIndex ? 'active' : ''}`;
+        const tab = document.createElement("button");
+        tab.className = `week-tab ${index === currentWeekIndex ? "active" : ""}`;
         tab.textContent = `${week.displayWeekNumber} нед.`;
         tab.onclick = () => {
             currentWeekIndex = index;
@@ -259,9 +256,10 @@ function renderWeekTabs() {
     });
 }
 
+// БЛОК: Отрисовка таблицы для текущей недели.
 function renderCurrentWeek() {
-    const container = document.getElementById('schedule-list');
-    const weekInfo = document.getElementById('week-info');
+    const container = document.getElementById("schedule-list");
+    const weekInfo = document.getElementById("week-info");
     if (!container || !weeks[currentWeekIndex]) return;
 
     const week = weeks[currentWeekIndex];
@@ -269,11 +267,11 @@ function renderCurrentWeek() {
         weekInfo.textContent = `${week.displayWeekNumber} неделя (${formatDateRange(week.startDate, week.endDate)})`;
     }
 
-    const daysOfWeek = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'];
+    const daysOfWeek = ["Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье"];
 
     container.innerHTML = `
         <div class="schedule-table">
-             <table>
+            <table>
                 <thead>
                     <tr>
                         <th>День</th>
@@ -296,36 +294,37 @@ function renderCurrentWeek() {
                                 <td>
                                     <div class="schedule-items">
                                         ${items.length > 0 ? items.map(item => {
-                                            let typeClass = '';
-                                            const typeStr = (item.Тип || '').toLowerCase();
+                                            let typeClass = "";
+                                            const typeStr = (item.Тип || "").toLowerCase();
 
-                                            if (typeStr.includes('лекция')) {
-                                                typeClass = 'lecture';
-                                            } else if (typeStr.includes('практика') || typeStr.includes('лаб')) {
-                                                typeClass = 'practice';
+                                            if (typeStr.includes("лекция")) {
+                                                typeClass = "lecture";
+                                            } else if (typeStr.includes("практика") || typeStr.includes("лаб")) {
+                                                typeClass = "practice";
                                             }
 
-                                            const displayRoom = (item.Аудитория && item.Аудитория !== 'null') ? item.Аудитория : '—';
-                                            const displayTeacher = (item.Преподаватель && item.Преподаватель !== 'null') ? item.Преподаватель : 'Не указан';
+                                            const displayRoom = (item.Аудитория && item.Аудитория !== "null") ? item.Аудитория : "—";
+                                            const displayTeacher = (item.Преподаватель && item.Преподаватель !== "null") ? item.Преподаватель : "Не указан";
 
                                             return `
                                                 <div class="schedule-item ${typeClass}">
-                                                    <div class="item-time">⏰ ${item.Время || '--:--'}</div>
+                                                    <div class="item-time">⏰ ${item.Время || "--:--"}</div>
                                                     <div class="item-subject">${escapeHtml(item.Предмет)}</div>
                                                     <div><span class="item-type">${item.Тип}</span></div>
                                                     <div class="item-room">📍 ${displayRoom} 👤 ${displayTeacher}</div>
                                                 </div>
                                             `;
-                                        }).join('') : '<div class="empty-day">📭 Нет занятий</div>'}
+                                        }).join("") : '<div class="empty-day">📭 Нет занятий</div>'}
                                     </div>
                                 </td>
                             </tr>`;
-                    }).join('')}
+                    }).join("")}
                 </tbody>
             </table>
         </div>`;
 }
 
+// БЛОК: Навигация по неделям вперёд и назад.
 export function nextWeek() {
     if (currentWeekIndex < weeks.length - 1) {
         currentWeekIndex++;

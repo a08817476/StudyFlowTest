@@ -1,17 +1,13 @@
-// ==========================================================================
-// 🕒 ПЛАНИРОВЩИК И СЕРВИС ОБНОВЛЕНИЯ РАСПИСАНИЯ (scheduler.js)
-// ==========================================================================
+// ============================================================================
+// ФАЙЛ: Планировщик обновления расписания
+// Здесь запускается cron-задача и загрузка расписания из внешнего API.
+// ============================================================================
 
 const { saveToDB } = require("./scheduleService");
 const pool = require("../../server/db");
-const cron = require("node-cron"); // Не забудь: npm install node-cron
+const cron = require("node-cron");
 
-/**
- * Функция для получения и сохранения расписания КОНКРЕТНОЙ группы
- * Используется:
- * 1. Планировщиком (ночью)
- * 2. Сервером (ручное обновление по кнопке)
- */
+// БЛОК: Получение и сохранение расписания одной конкретной группы.
 async function fetchAndSaveScheduleByGroup(groupName) {
     if (!groupName) return;
 
@@ -23,10 +19,8 @@ async function fetchAndSaveScheduleByGroup(groupName) {
 
         const data = await response.json();
 
-        // 1. Сохраняем уроки в БД
         await saveToDB(data, groupName);
 
-        // 2. Обновляем метаданные (время последней синхронизации)
         await pool.query(
             `INSERT INTO schedule_metadata (group_name, last_updated)
              VALUES ($1, CURRENT_TIMESTAMP)
@@ -42,13 +36,11 @@ async function fetchAndSaveScheduleByGroup(groupName) {
     }
 }
 
-/**
- * Основная функция планировщика: обновляет расписания всех активных групп
- */
+// БЛОК: Плановое обновление расписания для всех активных групп.
 async function updateAllSchedules() {
     console.log("🔄 [CRON] Запуск планового обновления всех расписаний...");
+
     try {
-        // 1. Получаем список всех уникальных групп, которые выбрали пользователи
         const result = await pool.query('SELECT DISTINCT "group" FROM public.users WHERE "group" IS NOT NULL');
         const groups = result.rows.map(row => row.group);
 
@@ -57,11 +49,9 @@ async function updateAllSchedules() {
             return;
         }
 
-        // 2. Проходимся по каждой группе по очереди (не всё сразу!)
         for (const groupName of groups) {
             try {
                 await fetchAndSaveScheduleByGroup(groupName);
-                // Пауза 2 секунды между группами, чтобы не злить API ВУЗа
                 await new Promise(resolve => setTimeout(resolve, 2000));
             } catch (e) {
                 console.error(`⚠️ Пропуск группы ${groupName} из-за ошибки.`);
@@ -74,26 +64,19 @@ async function updateAllSchedules() {
     }
 }
 
-/**
- * Инициализация планировщика
- */
+// БЛОК: Инициализация cron-задачи для ежедневного обновления.
 function startScheduler() {
-    // Больше не запускаем обновление СРАЗУ.
-    // Только ставим задачу в Cron.
-
-    // Формат: 'минуты часы день месяц день_недели'
-    // '0 4 * * *' — каждый день в 04:00 утра
-    cron.schedule('0 4 * * *', () => {
+    cron.schedule("0 4 * * *", () => {
         updateAllSchedules();
     }, {
         scheduled: true,
-        timezone: "Europe/Moscow" // Установи свой часовой пояс
+        timezone: "Europe/Moscow"
     });
 
-    console.log("📅 Планировщик настроен: ежедневное обновление в 04:00.");
+    console.log("📆 Планировщик настроен: ежедневное обновление в 04:00.");
 }
 
-// Экспортируем функции
+// БЛОК: Экспорт методов для сервера.
 module.exports = {
     startScheduler,
     fetchAndSaveScheduleByGroup

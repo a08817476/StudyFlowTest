@@ -1,7 +1,9 @@
-// ==========================================================================
-// 👤 ЛОГИКА ПРОФИЛЯ (profile.js)
-// ==========================================================================
+// ============================================================================
+// ФАЙЛ: Профиль пользователя
+// Здесь находятся профиль, друзья, заявки в друзья и настройки страницы.
+// ============================================================================
 
+// БЛОК: Глобальное состояние профиля, друзей и вкладок заявок.
 let currentUser = null;
 let friends = [];
 let friendRequests = [];
@@ -10,6 +12,7 @@ let activeFriendRequestsTab = 'incoming';
 
 document.addEventListener('DOMContentLoaded', initProfile);
 
+// БЛОК: Вспомогательные функции для текущего пользователя.
 function getCurrentUserId() {
     return currentUser?.id ?? currentUser?.userId ?? null;
 }
@@ -23,33 +26,25 @@ function normalizeStoredUser(user) {
     };
 }
 
-/**
- * Инициализация профиля
- */
+// БЛОК: Первая инициализация страницы профиля.
 async function initProfile() {
     const userStr = localStorage.getItem('deadlinehub_current_user');
     if (!userStr) {
         window.location.href = '../auth/auth.html';
         return;
     }
+
     currentUser = normalizeStoredUser(JSON.parse(userStr));
     localStorage.setItem('deadlinehub_current_user', JSON.stringify(currentUser));
 
-    // 1. Отображаем данные из локального хранилища (мгновенно)
     renderUserData(currentUser);
-
-    // 2. Загружаем свежие данные из БД
     await fetchUserProfile();
-
-    // 3. Инициализируем друзей и статистику
     await loadFriends();
     await loadFriendRequests();
     updateStats();
 }
 
-/**
- * Получение свежих данных профиля из API
- */
+// БЛОК: Загрузка свежих данных профиля с сервера.
 async function fetchUserProfile() {
     try {
         const response = await fetch('/api/auth/me', {
@@ -58,19 +53,15 @@ async function fetchUserProfile() {
         if (!response.ok) throw new Error('Ошибка сети');
 
         const user = normalizeStoredUser(await response.json());
-
-        // Обновляем UI и локальную сессию
         renderUserData(user);
         currentUser = user;
         localStorage.setItem('deadlinehub_current_user', JSON.stringify(user));
     } catch (err) {
-        console.error("❌ Ошибка загрузки профиля:", err);
+        console.error('Ошибка загрузки профиля:', err);
     }
 }
 
-/**
- * Отрисовка данных пользователя на странице
- */
+// БЛОК: Отрисовка основной информации пользователя.
 function renderUserData(user) {
     if (!user) return;
 
@@ -86,16 +77,13 @@ function renderUserData(user) {
     if (emailEl) emailEl.textContent = user.email;
     if (avatarEl) avatarEl.src = user.avatar || 'https://i.pravatar.cc/150?u=student';
 
-    // Устанавливаем выбранную группу в списке
     if (user.group) {
         if (groupSelect) groupSelect.value = user.group;
         if (groupInfo) groupInfo.textContent = `Текущая группа: ${user.group}`;
     }
 }
 
-/**
- * СОХРАНЕНИЕ ГРУППЫ И СИНХРОНИЗАЦИЯ РАСПИСАНИЯ
- */
+// БЛОК: Сохранение выбранной группы пользователя.
 async function saveGroup() {
     const groupSelect = document.getElementById('group-select');
     const group = groupSelect.value;
@@ -105,25 +93,21 @@ async function saveGroup() {
     if (!userId) return alert('Не удалось определить пользователя');
 
     try {
-        // 1. Отправляем запрос на обновление группы в профиле
-        // Наш сервер в этот момент сам запустит fetchAndSaveScheduleByGroup
         const response = await fetch(`/api/user/${userId}/group`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             credentials: 'include',
-            body: JSON.stringify({ group: group })
+            body: JSON.stringify({ group })
         });
 
         if (response.ok) {
-            // 2. Обновляем локальные данные, чтобы страница расписания видела новую группу
             currentUser.group = group;
             localStorage.setItem('deadlinehub_current_user', JSON.stringify(currentUser));
 
-            // 3. Обновляем текст на странице
             const groupInfo = document.getElementById('group-info');
             if (groupInfo) groupInfo.textContent = `Текущая группа: ${group}`;
 
-            alert('✅ Группа сохранена! Расписание обновится в течение нескольких секунд.');
+            alert('✅ Группа сохранена!');
         } else {
             alert('Ошибка при сохранении группы на сервере');
         }
@@ -133,9 +117,7 @@ async function saveGroup() {
     }
 }
 
-/**
- * СМЕНА АВАТАРА
- */
+// БЛОК: Смена аватара пользователя.
 async function setAvatar(url) {
     const userId = getCurrentUserId();
     if (!userId) {
@@ -169,7 +151,7 @@ async function setAvatar(url) {
     }
 }
 
-// Утилиты для UI
+// БЛОК: Глобальные функции для кнопок и модальных окон.
 window.changeAvatar = () => document.getElementById('avatar-modal')?.classList.add('active');
 window.closeAvatarModal = () => document.getElementById('avatar-modal')?.classList.remove('active');
 window.setAvatar = setAvatar;
@@ -185,9 +167,7 @@ window.declineFriendRequest = declineFriendRequest;
 window.cancelFriendRequest = cancelFriendRequest;
 window.switchFriendRequestsTab = switchFriendRequestsTab;
 
-/**
- * ДРУЗЬЯ
- */
+// БЛОК: Загрузка друзей пользователя.
 async function loadFriends() {
     const container = document.getElementById('friends-list');
     const countEl = document.getElementById('friends-count');
@@ -212,16 +192,17 @@ async function loadFriends() {
     if (!container) return;
 }
 
+// БЛОК: Загрузка входящих и исходящих заявок в друзья.
 async function loadFriendRequests() {
     const badgeEl = document.getElementById('incoming-friend-requests-count');
     const outgoingBadgeEl = document.getElementById('outgoing-friend-requests-count');
 
     try {
         const [incomingResponse, outgoingResponse] = await Promise.all([
-            fetch('/api/friend-requests', {
+            fetch('/api/friends/requests/incoming', {
                 credentials: 'include'
             }),
-            fetch('/api/friend-requests/outgoing', {
+            fetch('/api/friends/requests/outgoing', {
                 credentials: 'include'
             })
         ]);
@@ -247,6 +228,7 @@ async function loadFriendRequests() {
     renderActiveFriendRequestsTab();
 }
 
+// БЛОК: Переключение вкладок входящих и отправленных заявок.
 function switchFriendRequestsTab(tab) {
     activeFriendRequestsTab = tab === 'outgoing' ? 'outgoing' : 'incoming';
     renderActiveFriendRequestsTab();
@@ -267,6 +249,7 @@ function renderActiveFriendRequestsTab() {
     renderFriendRequests(friendRequests);
 }
 
+// БЛОК: Отрисовка списка друзей.
 function renderFriendsList(items) {
     const container = document.getElementById('friends-list');
     const countEl = document.getElementById('friends-count');
@@ -279,19 +262,20 @@ function renderFriendsList(items) {
         return;
     }
 
-    container.innerHTML = items.map(f => `
+    container.innerHTML = items.map(friend => `
         <div class="friend-card">
-            <img src="${f.avatar || 'https://i.pravatar.cc/150?u=' + (f.login || 'friend')}" class="friend-avatar">
+            <img src="${friend.avatar || 'https://i.pravatar.cc/150?u=' + (friend.login || 'friend')}" class="friend-avatar">
             <div class="friend-info">
-                <div class="friend-name">${f.name || f.login}</div>
-                <div class="friend-username">@${f.login}</div>
-                <div class="friend-group">${f.group || 'Группа не указана'}</div>
+                <div class="friend-name">${friend.name || friend.login}</div>
+                <div class="friend-username">@${friend.login}</div>
+                <div class="friend-group">${friend.group || 'Группа не указана'}</div>
             </div>
-            <button class="remove-friend-btn" onclick="removeFriend(${f.id})" title="Удалить из друзей">×</button>
+            <button class="remove-friend-btn" onclick="removeFriend(${friend.id})" title="Удалить из друзей">×</button>
         </div>
     `).join('');
 }
 
+// БЛОК: Локальный поиск по уже загруженным друзьям.
 function searchFriends() {
     const query = document.getElementById('friend-search')?.value.trim().toLowerCase() || '';
     if (!query) {
@@ -307,6 +291,7 @@ function searchFriends() {
     renderFriendsList(filtered);
 }
 
+// БЛОК: Отрисовка входящих заявок.
 function renderFriendRequests(items) {
     const container = document.getElementById('friend-requests-list');
     const badgeEl = document.getElementById('incoming-friend-requests-count');
@@ -335,6 +320,7 @@ function renderFriendRequests(items) {
     `).join('');
 }
 
+// БЛОК: Отрисовка отправленных заявок.
 function renderOutgoingFriendRequests(items) {
     const container = document.getElementById('friend-requests-list');
     if (!container) return;
@@ -359,6 +345,7 @@ function renderOutgoingFriendRequests(items) {
     `).join('');
 }
 
+// БЛОК: Отправка новой заявки в друзья.
 async function addFriend() {
     const input = document.getElementById('friend-username');
     const username = input?.value.trim();
@@ -369,7 +356,7 @@ async function addFriend() {
     }
 
     try {
-        const response = await fetch('/api/friend-requests', {
+        const response = await fetch('/api/friends/requests', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             credentials: 'include',
@@ -393,6 +380,7 @@ async function addFriend() {
     }
 }
 
+// БЛОК: Удаление пользователя из друзей.
 async function removeFriend(friendId) {
     if (!confirm('Удалить этого пользователя из друзей?')) {
         return;
@@ -417,9 +405,10 @@ async function removeFriend(friendId) {
     }
 }
 
+// БЛОК: Принятие, отклонение и отмена заявок в друзья.
 async function acceptFriendRequest(requestId) {
     try {
-        const response = await fetch(`/api/friend-requests/${requestId}/accept`, {
+        const response = await fetch(`/api/friends/requests/${requestId}/accept`, {
             method: 'POST',
             credentials: 'include'
         });
@@ -440,7 +429,7 @@ async function acceptFriendRequest(requestId) {
 
 async function declineFriendRequest(requestId) {
     try {
-        const response = await fetch(`/api/friend-requests/${requestId}/decline`, {
+        const response = await fetch(`/api/friends/requests/${requestId}/decline`, {
             method: 'POST',
             credentials: 'include'
         });
@@ -464,7 +453,7 @@ async function cancelFriendRequest(requestId) {
     }
 
     try {
-        const response = await fetch(`/api/friend-requests/${requestId}`, {
+        const response = await fetch(`/api/friends/requests/${requestId}`, {
             method: 'DELETE',
             credentials: 'include'
         });
@@ -482,11 +471,12 @@ async function cancelFriendRequest(requestId) {
     }
 }
 
+// БЛОК: Локальная статистика профиля и выход из аккаунта.
 function updateStats() {
     const completedEl = document.getElementById('deadlines-completed');
     const activeEl = document.getElementById('active-deadlines');
-    if (completedEl) completedEl.textContent = "0";
-    if (activeEl) activeEl.textContent = "0";
+    if (completedEl) completedEl.textContent = '0';
+    if (activeEl) activeEl.textContent = '0';
 }
 
 function logout() {

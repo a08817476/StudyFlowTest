@@ -1,11 +1,18 @@
-const { Pool } = require('pg');
+// ============================================================================
+// ФАЙЛ: Подключение к PostgreSQL
+// Здесь создаётся один общий pool для всех запросов к базе данных.
+// ============================================================================
 
+const { Pool } = require("pg");
+
+// БЛОК: Настройки подключения к базе данных.
 const pool = new Pool({
-  host: 'localhost',
-  port: 5432,
-  user: 'postgres',
-  password: '123',
-  database: 'StudyFloww'
+    host: "localhost",
+    port: 5432,
+    user: "postgres",
+    password: "123",
+    database: "StudyFloww"
 });
 
+// БЛОК: Экспорт подключения для остальных файлов сервера.
 module.exports = pool;
