@@ -1,77 +1,76 @@
 StudyFlow (Web)
 
-Web app for study planning: schedule sync, deadlines, calendar, profile, friends.
+Веб-приложение для учёбы: синхронизация расписания, дедлайны, календарь, профиль и друзья.
 
-Tech
+Технологии
 - Backend: Node.js + Express + PostgreSQL
-- Frontend: plain HTML/CSS/JS (no framework)
+- Frontend: чистый HTML/CSS/JS (без фреймворков)
 
 ==============================================================================
-Quick Start (new machine)
+Быстрый запуск на новом устройстве
 ==============================================================================
 
-Prerequisites
-- Node.js (LTS recommended)
-- PostgreSQL (local or remote)
+Что нужно заранее
+- Node.js (желательно LTS)
+- PostgreSQL (локально или на сервере)
 
-1) Install dependencies
-Open a terminal in the `project/` folder:
+1) Установить зависимости
+Открой терминал в папке `project/`:
 
   cd project
   npm install
 
-2) Create the database (manually)
-You create the DB yourself (the script does NOT create databases).
-Example (psql):
+2) Создать базу данных (вручную)
+Базу данных создаёт пользователь. Скрипт НЕ создаёт БД, он создаёт только таблицы.
+Пример (psql):
 
   CREATE DATABASE "StudyFloww";
 
-3) Configure DB connection
-Option A (simplest): edit:
+3) Настроить подключение к БД
+Вариант A (проще всего): отредактировать файл:
   project/server/db.js
 
-Set your values:
+Поля, которые нужно указать:
 - host
 - port
 - user
 - password
 - database
 
-Option B (without changing code): set environment variables supported by node-postgres:
+Вариант B (без правок кода): задать переменные окружения, которые понимает node-postgres:
 - PGHOST
 - PGPORT
 - PGUSER
 - PGPASSWORD
 - PGDATABASE
-(or DATABASE_URL)
+(или DATABASE_URL)
 
-4) Create tables
-Schema file:
+4) Создать таблицы в БД
+SQL-схема лежит тут:
   project/db/schema.sql
 
-Init command (idempotent, safe to re-run):
+Команда инициализации (идемпотентная, можно запускать повторно):
 
   npm run db:init
 
-5) Start the server
+5) Запустить сервер
 
   npm start
 
-Open in browser:
+Открыть в браузере:
 - http://localhost:3000
 
 ==============================================================================
-Project Layout
+Структура проекта
 ==============================================================================
 
 project/
   server/
-    db.js               # PostgreSQL connection pool
-    server.js           # Express entrypoint
-    routes/             # API routes
+    db.js               # подключение к PostgreSQL (pool)
+    server.js           # точка входа Express
+    routes/             # API-роуты
   db/
-    schema.sql          # DB schema (tables only)
+    schema.sql          # схема БД (только таблицы)
   scripts/
-    init-db.js          # Creates tables in an existing DB
-  view/                 # Frontend (HTML/CSS/JS)
-
+    init-db.js          # создаёт таблицы в уже существующей БД
+  view/                 # фронтенд (HTML/CSS/JS)
