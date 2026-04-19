@@ -4,20 +4,11 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="dd6e4be3-e0fb-41aa-9a69-d984dee7f5fe" name="Changes" comment="last leasson">
+    <list default="true" id="dd6e4be3-e0fb-41aa-9a69-d984dee7f5fe" name="Changes" comment="more cleaning structure">
+      <change afterPath="$PROJECT_DIR$/.idea/StudyFlowWeb.iml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/project/README.txt" beforeDir="false" afterPath="$PROJECT_DIR$/project/README.txt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/project/server/server.js" beforeDir="false" afterPath="$PROJECT_DIR$/project/server/server.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/project/test/api.js" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/project/test/routes/deadlines.js" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/project/test/routes/schedule.js" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/project/test/routes/users.js" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/project/test/schedule.json" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/project/test/script.js" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/project/view/profile/profile.css" beforeDir="false" afterPath="$PROJECT_DIR$/project/view/profile/profile.css" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/project/view/profile/profile.html" beforeDir="false" afterPath="$PROJECT_DIR$/project/view/profile/profile.html" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/project/view/profile/profile.js" beforeDir="false" afterPath="$PROJECT_DIR$/project/view/profile/profile.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/project/БД_таблицы" beforeDir="false" afterPath="$PROJECT_DIR$/project/БД_таблицы" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/project/package.json" beforeDir="false" afterPath="$PROJECT_DIR$/project/package.json" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -27,7 +18,7 @@
   <component name="Git.Settings">
     <option name="RECENT_BRANCH_BY_REPOSITORY">
       <map>
-        <entry key="$PROJECT_DIR$" value="main" />
+        <entry key="$PROJECT_DIR$" value="feature/last" />
       </map>
     </option>
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
@@ -52,16 +43,17 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent">{
-  &quot;keyToString&quot;: {
-    &quot;Python.hello (1).executor&quot;: &quot;Run&quot;,
-    &quot;Python.hello.executor&quot;: &quot;Run&quot;,
-    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;feature/last&quot;,
-    &quot;settings.editor.selected.configurable&quot;: &quot;preferences.lookFeel&quot;
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "Python.hello (1).executor": "Run",
+    "Python.hello.executor": "Run",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "SHARE_PROJECT_CONFIGURATION_FILES": "true",
+    "git-widget-placeholder": "feature/version-0.1",
+    "settings.editor.selected.configurable": "preferences.lookFeel"
   }
-}</component>
+}]]></component>
   <component name="RecentsManager">
     <key name="MoveFile.RECENT_KEYS">
       <recent name="C:\Users\a0881\PycharmProjects\StudyFlowWeb\project" />
@@ -143,11 +135,38 @@
       <option name="project" value="LOCAL" />
       <updated>1776385162722</updated>
     </task>
-    <option name="localTasksCounter" value="2" />
+    <task id="LOCAL-00002" summary="Add friends options">
+      <option name="closed" value="true" />
+      <created>1776559628853</created>
+      <option name="number" value="00002" />
+      <option name="presentableId" value="LOCAL-00002" />
+      <option name="project" value="LOCAL" />
+      <updated>1776559628853</updated>
+    </task>
+    <task id="LOCAL-00003" summary="clean structure">
+      <option name="closed" value="true" />
+      <created>1776562520843</created>
+      <option name="number" value="00003" />
+      <option name="presentableId" value="LOCAL-00003" />
+      <option name="project" value="LOCAL" />
+      <updated>1776562520843</updated>
+    </task>
+    <task id="LOCAL-00004" summary="more cleaning structure">
+      <option name="closed" value="true" />
+      <created>1776563251366</created>
+      <option name="number" value="00004" />
+      <option name="presentableId" value="LOCAL-00004" />
+      <option name="project" value="LOCAL" />
+      <updated>1776563251366</updated>
+    </task>
+    <option name="localTasksCounter" value="5" />
     <servers />
   </component>
   <component name="VcsManagerConfiguration">
     <MESSAGE value="Проверка" />
-    <option name="LAST_COMMIT_MESSAGE" value="Проверка" />
+    <MESSAGE value="Add friends options" />
+    <MESSAGE value="clean structure" />
+    <MESSAGE value="more cleaning structure" />
+    <option name="LAST_COMMIT_MESSAGE" value="more cleaning structure" />
   </component>
 </project>
