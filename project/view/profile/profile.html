@@ -276,6 +276,19 @@
                     </div>
                     <p class="group-info" id="group-info">Текущая группа: не выбрана</p>
                 </div>
+                <div class="profile-section">
+                    <h3>Заявки в друзья</h3>
+                    <div class="friend-requests-tabs">
+                        <button id="incoming-requests-tab" class="friend-requests-tab active" onclick="switchFriendRequestsTab('incoming')">
+                            Входящие <span id="incoming-friend-requests-count">0</span>
+                        </button>
+                        <button id="outgoing-requests-tab" class="friend-requests-tab" onclick="switchFriendRequestsTab('outgoing')">
+                            Отправленные <span id="outgoing-friend-requests-count">0</span>
+                        </button>
+                    </div>
+                    <div id="friend-requests-list" class="friends-list"></div>
+                </div>
+
                 <!-- Друзья -->
                 <div class="profile-section">
                     <h3>👥 Друзья</h3>
@@ -318,13 +331,13 @@
     <!-- Модальное окно для добавления друга -->
     <div id="add-friend-modal" class="modal">
         <div class="modal-content">
-            <h3>➕ Добавить друга</h3>
+            <h3>Отправить заявку в друзья</h3>
             <div class="form-group">
                 <label>Username друга</label>
                 <input type="text" id="friend-username" placeholder="Введите username">
             </div>
             <div class="modal-buttons">
-                <button class="save-btn" onclick="addFriend()">Добавить</button>
+                <button class="save-btn" onclick="addFriend()">Отправить</button>
                 <button class="cancel-btn" onclick="closeAddFriendModal()">Отмена</button>
             </div>
         </div>

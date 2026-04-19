@@ -127,6 +127,65 @@ ALTER TABLE IF EXISTS public.user_deadlines
     OWNER to postgres;
 
 
+-- Table: public.friendships
+
+-- DROP TABLE IF EXISTS public.friendships;
+
+CREATE TABLE IF NOT EXISTS public.friendships
+(
+    user_id integer NOT NULL,
+    friend_id integer NOT NULL,
+    created_at timestamp with time zone DEFAULT now(),
+    CONSTRAINT friendships_pkey PRIMARY KEY (user_id, friend_id),
+    CONSTRAINT friendships_no_self CHECK (user_id <> friend_id),
+    CONSTRAINT friendships_order_check CHECK (user_id < friend_id),
+    CONSTRAINT friendships_user_id_fkey FOREIGN KEY (user_id)
+        REFERENCES public.users (id) MATCH SIMPLE
+        ON UPDATE NO ACTION
+        ON DELETE CASCADE,
+    CONSTRAINT friendships_friend_id_fkey FOREIGN KEY (friend_id)
+        REFERENCES public.users (id) MATCH SIMPLE
+        ON UPDATE NO ACTION
+        ON DELETE CASCADE
+)
+
+TABLESPACE pg_default;
+
+ALTER TABLE IF EXISTS public.friendships
+    OWNER to postgres;
+
+
+-- Table: public.friend_requests
+
+-- DROP TABLE IF EXISTS public.friend_requests;
+
+CREATE TABLE IF NOT EXISTS public.friend_requests
+(
+    id integer NOT NULL GENERATED ALWAYS AS IDENTITY,
+    requester_id integer NOT NULL,
+    addressee_id integer NOT NULL,
+    status character varying(20) COLLATE pg_catalog."default" DEFAULT 'pending',
+    created_at timestamp with time zone DEFAULT now(),
+    updated_at timestamp with time zone DEFAULT now(),
+    CONSTRAINT friend_requests_pkey PRIMARY KEY (id),
+    CONSTRAINT friend_requests_unique_pair UNIQUE (requester_id, addressee_id),
+    CONSTRAINT friend_requests_no_self CHECK (requester_id <> addressee_id),
+    CONSTRAINT friend_requests_requester_fkey FOREIGN KEY (requester_id)
+        REFERENCES public.users (id) MATCH SIMPLE
+        ON UPDATE NO ACTION
+        ON DELETE CASCADE,
+    CONSTRAINT friend_requests_addressee_fkey FOREIGN KEY (addressee_id)
+        REFERENCES public.users (id) MATCH SIMPLE
+        ON UPDATE NO ACTION
+        ON DELETE CASCADE
+)
+
+TABLESPACE pg_default;
+
+ALTER TABLE IF EXISTS public.friend_requests
+    OWNER to postgres;
+
+
 -- Table: public.users
 
 -- DROP TABLE IF EXISTS public.users;
