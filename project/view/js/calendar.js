@@ -107,6 +107,15 @@ function openDayModal(date) {
         : "Нет дедлайнов";
 
     document.getElementById("day-modal").classList.add("active");
+
+    const addBtn = document.getElementById("calendar-add-deadline-btn");
+    if (addBtn) {
+        addBtn.onclick = () => {
+            try { document.getElementById("day-modal")?.classList.remove("active"); } catch (e) {}
+            window.switchTab?.("deadlines-view");
+            window.openAddDeadlineModal?.(dateStr);
+        };
+    }
 }
 
 // БЛОК: Экспорт глобального рендера для других модулей.

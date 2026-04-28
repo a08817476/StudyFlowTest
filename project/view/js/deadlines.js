@@ -232,10 +232,15 @@ export function editDeadline(d) {
     document.getElementById('deadline-modal').classList.add('active');
 }
 
-export function openAddDeadlineModal() {
+export function openAddDeadlineModal(prefillDate) {
     editingDeadlineId = null;
     document.getElementById('deadline-modal-title').textContent = '➕ Добавить дедлайн';
     document.querySelectorAll('#deadline-modal input, #deadline-modal textarea').forEach(i => i.value = '');
+
+    const dateEl = document.getElementById('deadline-date');
+    const timeEl = document.getElementById('deadline-time');
+    if (dateEl && prefillDate) dateEl.value = String(prefillDate);
+    if (timeEl) timeEl.value = timeEl.value || '23:59';
     updateTagOptions();
     document.getElementById('deadline-modal').classList.add('active');
 }
@@ -302,7 +307,7 @@ export function renderDeadlines() {
             : '';
 
         return `
-            <div class="deadline-card ${completedClass}">
+            <div class="deadline-card ${completedClass}" data-deadline-id="${d.id}">
                 <button class="delete-deadline" onclick="window.deleteDeadline(${d.id})">×</button>
                 <div class="deadline-header">
                     <div class="deadline-info">
@@ -326,6 +331,18 @@ export function renderDeadlines() {
                 <button class="edit-deadline-btn" onclick='window.editDeadline(${JSON.stringify(d)})'>✏️ Редактировать</button>
             </div>`;
     }).join('');
+}
+
+export function focusDeadline(deadlineId) {
+    const id = Number(deadlineId);
+    if (!id) return;
+
+    const card = document.querySelector(`.deadline-card[data-deadline-id="${id}"]`);
+    if (!card) return;
+
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    card.classList.add('deadline-focus');
+    setTimeout(() => card.classList.remove('deadline-focus'), 1500);
 }
 
 // Экспортируем функции в глобальную область для onclick-обработчиков

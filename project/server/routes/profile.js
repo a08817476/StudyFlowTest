@@ -4,6 +4,7 @@
 // ============================================================================
 
 const express = require("express");
+const { emitUserNotificationChanged } = require("../notifications/bus");
 
 // БЛОК: Проверка, что пользователь вошёл в аккаунт.
 function requireAuth(req, res, next) {
@@ -287,6 +288,32 @@ function createProfileRouter({ pool }) {
                 RETURNING id, requester_id, addressee_id, status, created_at
             `, [userId, targetUser.id]);
 
+            try {
+                const meRes = await pool.query(
+                    'SELECT COALESCE(NULLIF(name, \'\'), login) AS display_name FROM public.users WHERE id = $1',
+                    [userId],
+                );
+                const displayName = meRes.rows[0]?.display_name || "Пользователь";
+                const requestRow = requestResult.rows[0];
+
+                await pool.query(`
+                    INSERT INTO public.notifications (user_id, type, message, status, send_time, created_at, dedupe_key, payload)
+                    VALUES ($1, 'friend_invite', $2, 'unread', timezone('Europe/Moscow', now()), timezone('Europe/Moscow', now()), $3,
+                            jsonb_build_object('from_user_id', $4::int, 'request_id', $5::int))
+                    ON CONFLICT (dedupe_key) DO NOTHING
+                `, [
+                    targetUser.id,
+                    `Вам пришло приглашение в друзья от ${displayName}`,
+                    `friend_invite:${targetUser.id}:${userId}:${requestRow.id}`,
+                    userId,
+                    requestRow.id,
+                ]);
+
+                emitUserNotificationChanged(targetUser.id);
+            } catch (e) {
+                console.error("Failed to create friend invite notification:", e && e.message ? e.message : e);
+            }
+
             res.status(201).json(requestResult.rows[0]);
         } catch (err) {
             console.error("POST /api/friends/requests error:", err);
@@ -337,6 +364,19 @@ function createProfileRouter({ pool }) {
                 SET status = 'accepted', updated_at = NOW()
                 WHERE id = $1
             `, [requestId]);
+            await pool.query(`
+                INSERT INTO public.notifications (user_id, type, message, status, send_time, created_at, dedupe_key, payload)
+                VALUES ($1, 'friend_accept', $2, 'unread', timezone('Europe/Moscow', now()), timezone('Europe/Moscow', now()), $3,
+                        jsonb_build_object('by_user_id', $4::int, 'request_id', $5::int))
+                ON CONFLICT (dedupe_key) DO NOTHING
+            `, [
+                request.requester_id,
+                "Вашу заявку в друзья приняли",
+                `friend_accept:${request.requester_id}:${request.addressee_id}:${requestId}`,
+                request.addressee_id,
+                requestId,
+            ]);
+            emitUserNotificationChanged(request.requester_id);
             await pool.query("COMMIT");
 
             res.json({ success: true });

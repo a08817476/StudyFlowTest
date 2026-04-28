@@ -7,8 +7,9 @@ console.log("🚀 main.js загружается...");
 
 import { logout } from "../auth/auth.js";
 import { initSchedule, nextWeek, prevWeek } from "./schedule.js";
-import { initDeadlines, saveDeadline, deleteDeadline, editDeadline, openAddDeadlineModal, closeDeadlineModal } from "./deadlines.js";
+import { initDeadlines, saveDeadline, deleteDeadline, editDeadline, openAddDeadlineModal, closeDeadlineModal, focusDeadline } from "./deadlines.js";
 import { initCalendar, prevMonth, nextMonth, renderCalendar } from "./calendar.js";
+import { initNotifications } from "./notifications.js";
 
 // БЛОК: Глобальные обработчики, которые вызываются из HTML.
 window.logout = logout;
@@ -31,7 +32,8 @@ window.deleteDeadline = async (id) => {
 
 window.editDeadline = editDeadline;
 window.closeDeadlineModal = closeDeadlineModal;
-window.openAddDeadlineModal = openAddDeadlineModal;
+window.openAddDeadlineModal = (prefillDate) => openAddDeadlineModal(prefillDate);
+window.focusDeadline = focusDeadline;
 window.prevMonth = prevMonth;
 window.nextMonth = nextMonth;
 window.nextWeek = nextWeek;
@@ -83,9 +85,31 @@ window.addEventListener("DOMContentLoaded", async () => {
         console.log("🕒 Шаг 3: Календарь...");
         initCalendar();
 
+        console.log("🕒 Шаг 4: Уведомления...");
+        initNotifications();
+
         console.log("✅ StudyFlow полностью готов!");
     } catch (err) {
         console.error("❌ КРИТИЧЕСКИЙ СБОЙ ПРИ ЗАПУСКЕ:", err);
+    }
+
+    // Open a specific tab / focus item if requested (from notifications).
+    try {
+        const openTab = localStorage.getItem("studyflow_open_tab");
+        if (openTab) {
+            localStorage.removeItem("studyflow_open_tab");
+            window.switchTab(openTab);
+        }
+
+        const focusDeadlineId = localStorage.getItem("studyflow_focus_deadline_id");
+        if (focusDeadlineId) {
+            localStorage.removeItem("studyflow_focus_deadline_id");
+            setTimeout(() => {
+                try { window.focusDeadline?.(focusDeadlineId); } catch (e) {}
+            }, 150);
+        }
+    } catch (e) {
+        // ignore
     }
 
     // БЛОК: Привязка кнопок и навигации интерфейса.

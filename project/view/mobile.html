@@ -20,6 +20,20 @@
                     </div>
                 </a>
                 <div class="header-right">
+                    <div class="notification-wrap">
+                        <button id="notification-bell-btn" class="notification-bell" type="button" aria-label="Уведомления">
+                            🛎️
+                            <span id="notification-badge" class="notification-badge hidden"></span>
+                        </button>
+                        <div id="notification-dropdown" class="notification-dropdown hidden">
+                            <div class="notification-dropdown-header">
+                                <div class="notification-dropdown-title">Уведомления</div>
+                                <button id="notification-read-all" class="notification-read-all" type="button">Прочитать все</button>
+                            </div>
+                            <div id="notification-list" class="notification-list"></div>
+                            <div id="notification-empty" class="notification-empty hidden">Пока нет уведомлений</div>
+                        </div>
+                    </div>
                     <button class="theme-toggle-btn" type="button" onclick="window.toggleTheme()">☀️</button>
                     <div class="notification-bell">🛎️</div>
                     <div class="user-info">
@@ -120,6 +134,7 @@
         <div class="day-modal-content">
             <h3 id="modal-date"></h3>
             <div id="modal-events"></div>
+            <button id="calendar-add-deadline-btn" class="add-deadline-btn" type="button">+ Добавить дедлайн</button>
             <button onclick="window.closeDayModal()" class="modal-close-btn">Закрыть</button>
         </div>
     </div>

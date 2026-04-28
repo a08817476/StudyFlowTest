@@ -13,9 +13,11 @@ const createAuthRouter = require("./routes/auth");
 const createScheduleRouter = require("./routes/schedule");
 const createDeadlinesRouter = require("./routes/deadlines");
 const createProfileRouter = require("./routes/profile");
+const createNotificationsRouter = require("./routes/notifications");
 
 // БЛОК: Подключение планировщика расписания.
 const { startScheduler, fetchAndSaveScheduleByGroup } = require("../view/schedule/scheduler");
+const { startNotificationsScheduler } = require("./notifications/scheduler");
 
 // БЛОК: Создание Express-приложения.
 const PORT = 3000;
@@ -41,6 +43,7 @@ app.use("/api/auth", createAuthRouter({ pool }));
 app.use("/api/schedule", createScheduleRouter({ pool, fetchAndSaveScheduleByGroup }));
 app.use("/api/deadlines", createDeadlinesRouter({ pool }));
 app.use("/api", createProfileRouter({ pool }));
+app.use("/api/notifications", createNotificationsRouter({ pool }));
 
 // БЛОК: Запуск HTTP-сервера и фонового планировщика.
 app.listen(PORT, () => {
@@ -51,6 +54,7 @@ app.listen(PORT, () => {
 
     try {
         startScheduler();
+        startNotificationsScheduler({ pool });
     } catch (e) {
         console.error("Не удалось запустить планировщик:", e.message);
     }

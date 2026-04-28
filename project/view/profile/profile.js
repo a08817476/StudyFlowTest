@@ -42,6 +42,37 @@ async function initProfile() {
     await loadFriends();
     await loadFriendRequests();
     updateStats();
+
+    applyDeepLinkFromUrl();
+    initAvatarPicker();
+}
+
+function applyDeepLinkFromUrl() {
+    try {
+        const params = new URLSearchParams(window.location.search);
+        const focus = params.get('focus');
+        const tab = params.get('tab');
+
+        if (focus === 'requests') {
+            if (tab) switchFriendRequestsTab(tab);
+            const el = document.getElementById('friend-requests-list');
+            el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            return;
+        }
+
+        if (focus === 'friends') {
+            const el = document.getElementById('friends-list');
+            el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    } catch (e) {
+        // ignore
+    }
+}
+
+function initAvatarPicker() {
+    renderAvatarPresets();
+    bindAvatarUpload();
+    bindCropperInteractions();
 }
 
 // БЛОК: Загрузка свежих данных профиля с сервера.
@@ -152,8 +183,325 @@ async function setAvatar(url) {
 }
 
 // БЛОК: Глобальные функции для кнопок и модальных окон.
-window.changeAvatar = () => document.getElementById('avatar-modal')?.classList.add('active');
-window.closeAvatarModal = () => document.getElementById('avatar-modal')?.classList.remove('active');
+function getPresetAvatars() {
+    return [
+        "../img/avatars/apple.svg",
+        "../img/avatars/banana.svg",
+        "../img/avatars/carrot.svg",
+        "../img/avatars/broccoli.svg",
+        "../img/avatars/tomato.svg",
+        "../img/avatars/avocado.svg",
+        "../img/avatars/lemon.svg",
+        "../img/avatars/grapes.svg",
+    ];
+}
+
+function renderAvatarPresets() {
+    const container = document.getElementById("avatar-presets");
+    if (!container) return;
+
+    const presets = getPresetAvatars();
+    container.innerHTML = presets.map((src) => `
+        <div class="avatar-option" role="button" tabindex="0" data-src="${src}">
+            <img src="${src}" alt="avatar">
+        </div>
+    `).join("");
+
+    container.querySelectorAll(".avatar-option").forEach((el) => {
+        const src = el.getAttribute("data-src");
+        const onPick = () => src && setAvatar(src);
+        el.addEventListener("click", onPick);
+        el.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                onPick();
+            }
+        });
+    });
+}
+
+async function resizeToAvatarDataUrl(file, size = 256) {
+    if (!file) throw new Error("no file");
+
+    const fileUrl = URL.createObjectURL(file);
+    try {
+        const img = new Image();
+        img.decoding = "async";
+        img.src = fileUrl;
+        await img.decode();
+
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) throw new Error("no canvas context");
+
+        const sw = img.naturalWidth || img.width;
+        const sh = img.naturalHeight || img.height;
+
+        const scale = Math.max(size / sw, size / sh);
+        const dw = Math.round(sw * scale);
+        const dh = Math.round(sh * scale);
+        const dx = Math.round((size - dw) / 2);
+        const dy = Math.round((size - dh) / 2);
+
+        ctx.clearRect(0, 0, size, size);
+        ctx.drawImage(img, dx, dy, dw, dh);
+
+        let dataUrl = "";
+        try {
+            dataUrl = canvas.toDataURL("image/webp", 0.86);
+        } catch (e) {
+            dataUrl = "";
+        }
+        if (!dataUrl || !dataUrl.startsWith("data:image/webp")) {
+            dataUrl = canvas.toDataURL("image/jpeg", 0.9);
+        }
+
+        return dataUrl;
+    } finally {
+        URL.revokeObjectURL(fileUrl);
+    }
+}
+
+const avatarCropperState = {
+    img: null,
+    imgUrl: null,
+    scale: 1.2,
+    tx: 0,
+    ty: 0,
+    dragging: false,
+    dragStartX: 0,
+    dragStartY: 0,
+    dragStartTx: 0,
+    dragStartTy: 0,
+};
+
+function getCropperEls() {
+    return {
+        root: document.getElementById("avatar-cropper"),
+        canvas: document.getElementById("avatar-cropper-canvas"),
+        zoom: document.getElementById("avatar-zoom"),
+        apply: document.getElementById("avatar-cropper-apply"),
+        cancel: document.getElementById("avatar-cropper-cancel"),
+    };
+}
+
+function clamp(v, min, max) {
+    return Math.max(min, Math.min(max, v));
+}
+
+function drawCropper() {
+    const { canvas } = getCropperEls();
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const { img, scale, tx, ty } = avatarCropperState;
+    const w = canvas.width;
+    const h = canvas.height;
+
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "#0b1020";
+    ctx.fillRect(0, 0, w, h);
+
+    if (!img) return;
+
+    const iw = img.naturalWidth || img.width;
+    const ih = img.naturalHeight || img.height;
+
+    const base = Math.max(w / iw, h / ih);
+    const s = base * scale;
+    const dw = iw * s;
+    const dh = ih * s;
+    const dx = (w - dw) / 2 + tx;
+    const dy = (h - dh) / 2 + ty;
+
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(img, dx, dy, dw, dh);
+}
+
+function resetCropperTransform() {
+    avatarCropperState.tx = 0;
+    avatarCropperState.ty = 0;
+    avatarCropperState.scale = 1.2;
+}
+
+async function loadImageForCropper(file) {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.decoding = "async";
+    img.src = url;
+    await img.decode();
+
+    if (avatarCropperState.imgUrl) URL.revokeObjectURL(avatarCropperState.imgUrl);
+    avatarCropperState.imgUrl = url;
+    avatarCropperState.img = img;
+    resetCropperTransform();
+}
+
+function openCropper() {
+    const { root, zoom } = getCropperEls();
+    if (!root || !zoom) return;
+    root.classList.remove("hidden");
+    zoom.value = String(avatarCropperState.scale);
+    drawCropper();
+}
+
+function closeCropper() {
+    const { root } = getCropperEls();
+    root?.classList.add("hidden");
+
+    if (avatarCropperState.imgUrl) URL.revokeObjectURL(avatarCropperState.imgUrl);
+    avatarCropperState.imgUrl = null;
+    avatarCropperState.img = null;
+    avatarCropperState.dragging = false;
+}
+
+function renderCropToDataUrl(size = 256) {
+    const { canvas } = getCropperEls();
+    if (!canvas || !avatarCropperState.img) throw new Error("cropper not ready");
+
+    const img = avatarCropperState.img;
+    const iw = img.naturalWidth || img.width;
+    const ih = img.naturalHeight || img.height;
+
+    const previewW = canvas.width;
+    const previewH = canvas.height;
+    const base = Math.max(previewW / iw, previewH / ih);
+    const s = base * avatarCropperState.scale;
+    const dw = iw * s;
+    const dh = ih * s;
+    const dx = (previewW - dw) / 2 + avatarCropperState.tx;
+    const dy = (previewH - dh) / 2 + avatarCropperState.ty;
+
+    const sx = (-dx) / s;
+    const sy = (-dy) / s;
+    const sw = previewW / s;
+    const sh = previewH / s;
+
+    const out = document.createElement("canvas");
+    out.width = size;
+    out.height = size;
+    const ctx = out.getContext("2d");
+    if (!ctx) throw new Error("no canvas ctx");
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, size, size);
+
+    let dataUrl = "";
+    try {
+        dataUrl = out.toDataURL("image/webp", 0.86);
+    } catch (e) {
+        dataUrl = "";
+    }
+    if (!dataUrl || !dataUrl.startsWith("data:image/webp")) {
+        dataUrl = out.toDataURL("image/jpeg", 0.9);
+    }
+    return dataUrl;
+}
+
+function bindCropperInteractions() {
+    const { canvas, zoom, apply, cancel } = getCropperEls();
+    if (!canvas || !zoom || !apply || !cancel) return;
+    if (canvas.dataset.bound === "1") return;
+    canvas.dataset.bound = "1";
+
+    zoom.addEventListener("input", () => {
+        avatarCropperState.scale = clamp(Number(zoom.value) || 1.2, 1, 3);
+        drawCropper();
+    });
+
+    const pointerToCanvas = (ev) => {
+        const rect = canvas.getBoundingClientRect();
+        return {
+            x: ev.clientX - rect.left,
+            y: ev.clientY - rect.top,
+        };
+    };
+
+    canvas.addEventListener("pointerdown", (ev) => {
+        if (!avatarCropperState.img) return;
+        canvas.setPointerCapture?.(ev.pointerId);
+        avatarCropperState.dragging = true;
+        const p = pointerToCanvas(ev);
+        avatarCropperState.dragStartX = p.x;
+        avatarCropperState.dragStartY = p.y;
+        avatarCropperState.dragStartTx = avatarCropperState.tx;
+        avatarCropperState.dragStartTy = avatarCropperState.ty;
+    });
+
+    canvas.addEventListener("pointermove", (ev) => {
+        if (!avatarCropperState.dragging) return;
+        const p = pointerToCanvas(ev);
+        avatarCropperState.tx = avatarCropperState.dragStartTx + (p.x - avatarCropperState.dragStartX);
+        avatarCropperState.ty = avatarCropperState.dragStartTy + (p.y - avatarCropperState.dragStartY);
+        drawCropper();
+    });
+
+    const stopDrag = () => {
+        avatarCropperState.dragging = false;
+    };
+    canvas.addEventListener("pointerup", stopDrag);
+    canvas.addEventListener("pointercancel", stopDrag);
+    canvas.addEventListener("pointerleave", stopDrag);
+
+    cancel.addEventListener("click", () => {
+        closeCropper();
+    });
+
+    apply.addEventListener("click", async () => {
+        try {
+            const dataUrl = renderCropToDataUrl(256);
+            await setAvatar(dataUrl);
+            closeCropper();
+        } catch (e) {
+            console.error("Avatar crop apply failed:", e);
+            alert("Не удалось применить обрезку");
+        }
+    });
+}
+
+function bindAvatarUpload() {
+    const input = document.getElementById("avatar-file");
+    if (!input) return;
+
+    input.addEventListener("change", async () => {
+        const file = input.files && input.files[0] ? input.files[0] : null;
+        const nameEl = document.getElementById("avatar-file-name");
+        if (nameEl) nameEl.textContent = file ? file.name : "Файл не выбран";
+        if (!file) return;
+
+        if (!String(file.type || "").startsWith("image/")) {
+            alert("Выберите файл изображения");
+            input.value = "";
+            if (nameEl) nameEl.textContent = "Файл не выбран";
+            return;
+        }
+
+        try {
+            await loadImageForCropper(file);
+            openCropper();
+        } catch (e) {
+            console.error("Avatar upload failed:", e);
+            alert("Не удалось загрузить аватар");
+        } finally {
+            input.value = "";
+            if (nameEl) nameEl.textContent = "Файл не выбран";
+        }
+    });
+}
+
+window.changeAvatar = () => {
+    document.getElementById('avatar-modal')?.classList.add('active');
+};
+window.closeAvatarModal = () => {
+    try { closeCropper(); } catch (e) {}
+    const nameEl = document.getElementById("avatar-file-name");
+    if (nameEl) nameEl.textContent = "Файл не выбран";
+    document.getElementById('avatar-modal')?.classList.remove('active');
+};
 window.setAvatar = setAvatar;
 window.saveGroup = saveGroup;
 window.logout = logout;

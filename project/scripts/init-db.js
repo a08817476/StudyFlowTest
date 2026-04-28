@@ -48,11 +48,8 @@ function splitSqlStatements(sqlText) {
 
     // Start/end of line comment
     if (!inSingleQuote && !dollarTag && ch === "-" && next === "-") {
-      // Consume until newline
-      current += ch;
-      i += 1;
-      while (i + 1 < sqlText.length && sqlText[i + 1] !== "\n") {
-        current += sqlText[i + 1];
+      // ПРОСТО ПРОПУСКАЕМ до конца строки, не добавляя в current
+      while (i < sqlText.length && sqlText[i] !== "\n") {
         i += 1;
       }
       continue;

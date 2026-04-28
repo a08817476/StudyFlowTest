@@ -99,6 +99,30 @@ CREATE TABLE IF NOT EXISTS public.notifications
         ON DELETE CASCADE
 );
 
+-- Extend notifications for typed events + dedupe.
+ALTER TABLE IF EXISTS public.notifications
+    ADD COLUMN IF NOT EXISTS type character varying(50);
+
+ALTER TABLE IF EXISTS public.notifications
+    ADD COLUMN IF NOT EXISTS payload jsonb;
+
+ALTER TABLE IF EXISTS public.notifications
+    ADD COLUMN IF NOT EXISTS created_at timestamp without time zone DEFAULT timezone('Europe/Moscow', now());
+
+ALTER TABLE IF EXISTS public.notifications
+    ADD COLUMN IF NOT EXISTS read_at timestamp without time zone;
+
+ALTER TABLE IF EXISTS public.notifications
+    ADD COLUMN IF NOT EXISTS dedupe_key text;
+
+CREATE UNIQUE INDEX IF NOT EXISTS notifications_dedupe_key_uidx
+    ON public.notifications (dedupe_key)
+    WHERE dedupe_key IS NOT NULL;
+
+CREATE INDEX IF NOT EXISTS notifications_user_unread_idx
+    ON public.notifications (user_id)
+    WHERE read_at IS NULL AND (status IS NULL OR status <> 'read');
+
 -- ============================================================================
 -- SCHEDULE (external sync)
 -- ============================================================================
@@ -141,4 +165,3 @@ CREATE TABLE IF NOT EXISTS public.schedule_metadata
     last_updated timestamp with time zone DEFAULT now(),
     CONSTRAINT unique_group_name UNIQUE (group_name)
 );
-
