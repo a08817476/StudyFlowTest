@@ -9,8 +9,10 @@ import { getScheduleData } from './schedule.js';
 // БЛОК: Глобальное состояние дедлайнов и фильтров.
 let deadlines = [];
 let editingDeadlineId = null;
+let editingDeadlineOwner = false;
 let activeTagFilter = 'all';
 let hideCompletedDeadlines = false;
+let friendsForSharing = [];
 
 function formatDate(dateStr) {
     if (!dateStr) return '';
@@ -38,12 +40,8 @@ export async function initDeadlines() {
             }
             throw new Error('Ошибка сети');
         }
-        const currentUser = JSON.parse(localStorage.getItem('deadlinehub_current_user') || 'null');
-        const currentUserId = currentUser?.userId ?? currentUser?.id ?? null;
         const data = await response.json();
-        deadlines = currentUserId
-            ? data.filter(deadline => deadline.user_id === currentUserId)
-            : data;
+        deadlines = data;
         updateSubjectSelect();
         renderDeadlines();
         window.renderCalendar?.();
@@ -85,6 +83,77 @@ export function updateSubjectSelect() {
     select.innerHTML = Array.from(subjects).map(s =>
         `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`
     ).join('');
+}
+
+async function loadFriendsForSharing() {
+    try {
+        const response = await fetch('/api/friends', { credentials: 'include' });
+        if (!response.ok) {
+            friendsForSharing = [];
+            renderShareFriendsSelector([]);
+            return;
+        }
+
+        friendsForSharing = await response.json();
+        renderShareFriendsSelector([]);
+    } catch (err) {
+        console.error('Ошибка загрузки друзей для шаринга дедлайна:', err);
+        friendsForSharing = [];
+        renderShareFriendsSelector([]);
+    }
+}
+
+function renderShareFriendsSelector(selectedIds = [], canEdit = true) {
+    const container = document.getElementById('deadline-share-friends');
+    const hintEl = document.getElementById('deadline-share-hint');
+    const selectAllCheckbox = document.getElementById('deadline-share-select-all');
+    if (!container) return;
+
+    const selectedSet = new Set((selectedIds || []).map(Number).filter(Boolean));
+
+    if (selectAllCheckbox) {
+        selectAllCheckbox.checked = false;
+        selectAllCheckbox.disabled = !canEdit || !friendsForSharing.length;
+    }
+
+    if (!friendsForSharing.length) {
+        container.innerHTML = '<div class="deadline-share-empty">Добавь друзей в профиле, чтобы делиться дедлайнами</div>';
+        if (hintEl) hintEl.textContent = 'Пока нет друзей для общего дедлайна';
+        return;
+    }
+
+    container.innerHTML = friendsForSharing.map((friend) => {
+        const friendName = friend.name || friend.login || `ID ${friend.id}`;
+        const checkedAttr = selectedSet.has(Number(friend.id)) ? 'checked' : '';
+        const disabledAttr = canEdit ? '' : 'disabled';
+        return `
+            <label class="deadline-share-option">
+                <input type="checkbox" class="deadline-share-checkbox" value="${Number(friend.id)}" ${checkedAttr} ${disabledAttr}>
+                <span>${escapeHtml(friendName)}</span>
+            </label>
+        `;
+    }).join('');
+
+    if (selectAllCheckbox) {
+        const syncSelectAllState = () => {
+            const checkboxes = container.querySelectorAll('.deadline-share-checkbox');
+            const checkedCount = Array.from(checkboxes).filter((checkbox) => checkbox.checked).length;
+            selectAllCheckbox.checked = checkboxes.length > 0 && checkedCount === checkboxes.length;
+            selectAllCheckbox.indeterminate = checkedCount > 0 && checkedCount < checkboxes.length;
+        };
+
+        container.querySelectorAll('.deadline-share-checkbox').forEach((checkbox) => {
+            checkbox.addEventListener('change', syncSelectAllState);
+        });
+
+        syncSelectAllState();
+    }
+
+    if (hintEl) {
+        hintEl.textContent = canEdit
+            ? 'Отмеченные друзья увидят этот дедлайн и смогут его редактировать'
+            : 'Вы не владелец дедлайна, состав участников менять нельзя';
+    }
 }
 
 function updateTagOptions() {
@@ -150,10 +219,16 @@ export async function saveDeadline() {
     const date = document.getElementById('deadline-date').value;
     const time = document.getElementById('deadline-time').value;
     const description = document.getElementById('deadline-description').value;
+    const sharedWithUserIds = Array.from(document.querySelectorAll('.deadline-share-checkbox:checked'))
+        .map((checkbox) => Number(checkbox.value))
+        .filter((id) => Number.isInteger(id) && id > 0);
 
     if (!title || !date) return alert('Заполните название и дату');
 
     const deadlineData = { subject, title, date, time, description, tag: tag || null };
+    if (!editingDeadlineId || editingDeadlineOwner) {
+        deadlineData.sharedWithUserIds = sharedWithUserIds;
+    }
 
     try {
         let response;
@@ -222,6 +297,7 @@ export async function toggleDeadlineCompletion(id, completed) {
 
 export function editDeadline(d) {
     editingDeadlineId = d.id;
+    editingDeadlineOwner = Boolean(d.is_owner);
     document.getElementById('deadline-modal-title').textContent = '✏️ Редактировать';
     document.getElementById('deadline-subject').value = d.subject || '';
     document.getElementById('deadline-tag').value = d.tag || '';
@@ -229,11 +305,13 @@ export function editDeadline(d) {
     document.getElementById('deadline-date').value = d.date;
     document.getElementById('deadline-time').value = d.time || '';
     document.getElementById('deadline-description').value = d.description || '';
+    renderShareFriendsSelector((d.shared_user_ids || []).filter((id) => Number(id) !== Number(d.user_id)), Boolean(d.is_owner));
     document.getElementById('deadline-modal').classList.add('active');
 }
 
 export function openAddDeadlineModal(prefillDate) {
     editingDeadlineId = null;
+    editingDeadlineOwner = true;
     document.getElementById('deadline-modal-title').textContent = '➕ Добавить дедлайн';
     document.querySelectorAll('#deadline-modal input, #deadline-modal textarea').forEach(i => i.value = '');
 
@@ -242,11 +320,27 @@ export function openAddDeadlineModal(prefillDate) {
     if (dateEl && prefillDate) dateEl.value = String(prefillDate);
     if (timeEl) timeEl.value = timeEl.value || '23:59';
     updateTagOptions();
+    renderShareFriendsSelector([], true);
     document.getElementById('deadline-modal').classList.add('active');
 }
 
 export function closeDeadlineModal() {
     document.getElementById('deadline-modal').classList.remove('active');
+}
+
+function bindShareSelectAll() {
+    const selectAllCheckbox = document.getElementById('deadline-share-select-all');
+    const container = document.getElementById('deadline-share-friends');
+    if (!selectAllCheckbox || !container || selectAllCheckbox.dataset.bound === 'true') return;
+
+    selectAllCheckbox.addEventListener('change', () => {
+        container.querySelectorAll('.deadline-share-checkbox').forEach((checkbox) => {
+            checkbox.checked = selectAllCheckbox.checked;
+        });
+        selectAllCheckbox.indeterminate = false;
+    });
+
+    selectAllCheckbox.dataset.bound = 'true';
 }
 
 export function renderDeadlines() {
@@ -305,6 +399,14 @@ export function renderDeadlines() {
         const tagBadge = normalizeTag(d.tag)
             ? `<span class="deadline-tag-badge">${escapeHtml(d.tag)}</span>`
             : '';
+        const participants = Array.isArray(d.shared_user_logins) ? d.shared_user_logins : [];
+        const isGroupDeadline = participants.length > 1;
+        const sharedBadge = isGroupDeadline
+            ? '<span class="deadline-shared-badge">Групповой</span>'
+            : '';
+        const participantsHtml = isGroupDeadline
+            ? `<div class="deadline-participants">Участники: ${escapeHtml(participants.join(', '))}</div>`
+            : '';
 
         return `
             <div class="deadline-card ${completedClass}" data-deadline-id="${d.id}">
@@ -321,6 +423,7 @@ export function renderDeadlines() {
                         </div>
                         <span class="subject-tag">${escapeHtml(d.subject)}</span>
                         ${tagBadge}
+                        ${sharedBadge}
                     </div>
                     <div class="deadline-time">
                         <div class="time-left ${statusClass}">${daysText}</div>
@@ -328,6 +431,7 @@ export function renderDeadlines() {
                     </div>
                 </div>
                 ${descriptionHtml}
+                ${participantsHtml}
                 <button class="edit-deadline-btn" onclick='window.editDeadline(${JSON.stringify(d)})'>✏️ Редактировать</button>
             </div>`;
     }).join('');
@@ -349,3 +453,7 @@ export function focusDeadline(deadlineId) {
 window.deleteDeadline = deleteDeadline;
 window.editDeadline = editDeadline;
 window.toggleDeadlineCompletion = toggleDeadlineCompletion;
+window.addEventListener('DOMContentLoaded', () => {
+    bindShareSelectAll();
+    loadFriendsForSharing();
+});

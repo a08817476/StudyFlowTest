@@ -267,7 +267,7 @@ async function resizeToAvatarDataUrl(file, size = 256) {
 const avatarCropperState = {
     img: null,
     imgUrl: null,
-    scale: 1.2,
+    scale: 0,
     tx: 0,
     ty: 0,
     dragging: false,
@@ -276,6 +276,7 @@ const avatarCropperState = {
     dragStartTx: 0,
     dragStartTy: 0,
 };
+const AVATAR_CROP_RATIO = 0.78;
 
 function getCropperEls() {
     return {
@@ -310,8 +311,9 @@ function drawCropper() {
     const iw = img.naturalWidth || img.width;
     const ih = img.naturalHeight || img.height;
 
-    const base = Math.max(w / iw, h / ih);
-    const s = base * scale;
+    const cropSize = Math.min(w, h) * AVATAR_CROP_RATIO;
+    const base = Math.max(cropSize / iw, cropSize / ih);
+    const s = base * (1 + scale);
     const dw = iw * s;
     const dh = ih * s;
     const dx = (w - dw) / 2 + tx;
@@ -325,7 +327,7 @@ function drawCropper() {
 function resetCropperTransform() {
     avatarCropperState.tx = 0;
     avatarCropperState.ty = 0;
-    avatarCropperState.scale = 1.2;
+    avatarCropperState.scale = 0;
 }
 
 async function loadImageForCropper(file) {
@@ -369,17 +371,21 @@ function renderCropToDataUrl(size = 256) {
 
     const previewW = canvas.width;
     const previewH = canvas.height;
-    const base = Math.max(previewW / iw, previewH / ih);
-    const s = base * avatarCropperState.scale;
+    const cropSize = Math.min(previewW, previewH) * AVATAR_CROP_RATIO;
+    const base = Math.max(cropSize / iw, cropSize / ih);
+    const s = base * (1 + avatarCropperState.scale);
     const dw = iw * s;
     const dh = ih * s;
     const dx = (previewW - dw) / 2 + avatarCropperState.tx;
     const dy = (previewH - dh) / 2 + avatarCropperState.ty;
 
-    const sx = (-dx) / s;
-    const sy = (-dy) / s;
-    const sw = previewW / s;
-    const sh = previewH / s;
+    const cropLeft = (previewW - cropSize) / 2;
+    const cropTop = (previewH - cropSize) / 2;
+
+    const sx = (cropLeft - dx) / s;
+    const sy = (cropTop - dy) / s;
+    const sw = cropSize / s;
+    const sh = cropSize / s;
 
     const out = document.createElement("canvas");
     out.width = size;
@@ -409,7 +415,7 @@ function bindCropperInteractions() {
     canvas.dataset.bound = "1";
 
     zoom.addEventListener("input", () => {
-        avatarCropperState.scale = clamp(Number(zoom.value) || 1.2, 1, 3);
+        avatarCropperState.scale = clamp(Number(zoom.value) || 0, 0, 2);
         drawCropper();
     });
 

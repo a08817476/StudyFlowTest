@@ -4,18 +4,10 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="dd6e4be3-e0fb-41aa-9a69-d984dee7f5fe" name="Changes" comment="more cleaning structure">
+    <list default="true" id="dd6e4be3-e0fb-41aa-9a69-d984dee7f5fe" name="Changes" comment="Уведомления, аватарки и прочее">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/project/README.txt" beforeDir="false" afterPath="$PROJECT_DIR$/project/README.txt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/project/db/schema.sql" beforeDir="false" afterPath="$PROJECT_DIR$/project/db/schema.sql" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/project/node_modules/.package-lock.json" beforeDir="false" afterPath="$PROJECT_DIR$/project/node_modules/.package-lock.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/project/package-lock.json" beforeDir="false" afterPath="$PROJECT_DIR$/project/package-lock.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/project/scripts/init-db.js" beforeDir="false" afterPath="$PROJECT_DIR$/project/scripts/init-db.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/project/server/routes/profile.js" beforeDir="false" afterPath="$PROJECT_DIR$/project/server/routes/profile.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/project/server/server.js" beforeDir="false" afterPath="$PROJECT_DIR$/project/server/server.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/project/view/js/calendar.js" beforeDir="false" afterPath="$PROJECT_DIR$/project/view/js/calendar.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/project/server/routes/deadlines.js" beforeDir="false" afterPath="$PROJECT_DIR$/project/server/routes/deadlines.js" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/project/view/js/deadlines.js" beforeDir="false" afterPath="$PROJECT_DIR$/project/view/js/deadlines.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/project/view/js/main.js" beforeDir="false" afterPath="$PROJECT_DIR$/project/view/js/main.js" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/project/view/mobile.html" beforeDir="false" afterPath="$PROJECT_DIR$/project/view/mobile.html" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/project/view/profile/profile.css" beforeDir="false" afterPath="$PROJECT_DIR$/project/view/profile/profile.css" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/project/view/profile/profile.html" beforeDir="false" afterPath="$PROJECT_DIR$/project/view/profile/profile.html" afterDir="false" />
@@ -188,7 +180,15 @@
       <option name="project" value="LOCAL" />
       <updated>1776567394463</updated>
     </task>
-    <option name="localTasksCounter" value="6" />
+    <task id="LOCAL-00006" summary="Уведомления, аватарки и прочее">
+      <option name="closed" value="true" />
+      <created>1777401640357</created>
+      <option name="number" value="00006" />
+      <option name="presentableId" value="LOCAL-00006" />
+      <option name="project" value="LOCAL" />
+      <updated>1777401640358</updated>
+    </task>
+    <option name="localTasksCounter" value="7" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -199,6 +199,7 @@
     <MESSAGE value="Add friends options" />
     <MESSAGE value="clean structure" />
     <MESSAGE value="more cleaning structure" />
-    <option name="LAST_COMMIT_MESSAGE" value="more cleaning structure" />
+    <MESSAGE value="Уведомления, аватарки и прочее" />
+    <option name="LAST_COMMIT_MESSAGE" value="Уведомления, аватарки и прочее" />
   </component>
 </project>

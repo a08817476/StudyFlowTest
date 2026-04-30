@@ -167,6 +167,15 @@
                 <label>Время</label>
                 <input type="time" id="deadline-time" value="23:59">
             </div>
+            <div class="form-group">
+                <label>Поделиться с друзьями</label>
+                <label class="deadline-share-select-all">
+                    <input type="checkbox" id="deadline-share-select-all">
+                    <span>Выбрать всех</span>
+                </label>
+                <div id="deadline-share-friends" class="deadline-share-friends"></div>
+                <small id="deadline-share-hint" class="deadline-share-hint">Выберите друзей для общего дедлайна</small>
+            </div>
             <div class="modal-buttons">
                 <button class="save-btn" onclick="window.saveDeadline()">Сохранить</button>
                 <button class="cancel-btn" onclick="window.closeDeadlineModal()">Отмена</button>

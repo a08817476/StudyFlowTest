@@ -4,6 +4,7 @@
 // ============================================================================
 
 const express = require("express");
+const { emitUserNotificationChanged } = require("../notifications/bus");
 
 // БЛОК: Проверка, что пользователь вошёл в аккаунт.
 function requireAuth(req, res, next) {
@@ -17,6 +18,33 @@ function requireAuth(req, res, next) {
 function createDeadlinesRouter({ pool }) {
     const router = express.Router();
 
+    async function getFriendIdSet(userId) {
+        const result = await pool.query(`
+            SELECT CASE
+                       WHEN f.user_id = $1 THEN f.friend_id
+                       ELSE f.user_id
+                   END AS friend_id
+            FROM friendships f
+            WHERE f.user_id = $1 OR f.friend_id = $1
+        `, [userId]);
+
+        return new Set(result.rows.map((row) => Number(row.friend_id)).filter(Boolean));
+    }
+
+    function normalizeSharedWith(rawValue, userId) {
+        if (!Array.isArray(rawValue)) {
+            return [];
+        }
+
+        return Array.from(
+            new Set(
+                rawValue
+                    .map((value) => Number(value))
+                    .filter((value) => Number.isInteger(value) && value > 0 && value !== userId),
+            ),
+        );
+    }
+
     // БЛОК: Ограничение доступа только для авторизованных пользователей.
     router.use(requireAuth);
 
@@ -27,9 +55,19 @@ function createDeadlinesRouter({ pool }) {
         try {
             const result = await pool.query(`
                 SELECT d.id, d.subject, d.title, to_char(d.date, 'YYYY-MM-DD') as date, d.time, d.description, d.tag,
-                       ud.completed, ud.user_id
+                       ud.completed, ud.user_id, ud.is_owner,
+                       COALESCE(shared_users.shared_user_ids, ARRAY[]::int[]) AS shared_user_ids,
+                       COALESCE(shared_users.shared_user_logins, ARRAY[]::text[]) AS shared_user_logins
                 FROM deadlines d
                 JOIN user_deadlines ud ON d.id = ud.deadline_id
+                LEFT JOIN LATERAL (
+                    SELECT
+                        ARRAY_AGG(u.id ORDER BY COALESCE(NULLIF(u.name, ''), u.login)) AS shared_user_ids,
+                        ARRAY_AGG(COALESCE(NULLIF(u.name, ''), u.login) ORDER BY COALESCE(NULLIF(u.name, ''), u.login)) AS shared_user_logins
+                    FROM user_deadlines ud2
+                    JOIN users u ON u.id = ud2.user_id
+                    WHERE ud2.deadline_id = d.id
+                ) shared_users ON TRUE
                 WHERE ud.user_id = $1
                 ORDER BY d.date ASC, d.time ASC
             `, [userId]);
@@ -44,13 +82,22 @@ function createDeadlinesRouter({ pool }) {
     // БЛОК: Создание нового дедлайна и привязка его к пользователю.
     router.post("/", async (req, res) => {
         const userId = req.session.userId;
-        const { subject, title, date, time, description, tag } = req.body;
+        const { subject, title, date, time, description, tag, sharedWithUserIds } = req.body;
 
         if (!title || !date) {
             return res.status(400).json({ error: "Title and date are required" });
         }
 
         try {
+            const normalizedSharedWith = normalizeSharedWith(sharedWithUserIds, userId);
+            if (normalizedSharedWith.length > 0) {
+                const friendIdSet = await getFriendIdSet(userId);
+                const hasNonFriend = normalizedSharedWith.some((friendId) => !friendIdSet.has(friendId));
+                if (hasNonFriend) {
+                    return res.status(400).json({ error: "Можно делиться дедлайном только с друзьями" });
+                }
+            }
+
             const deadlineRes = await pool.query(`
                 INSERT INTO deadlines (subject, title, date, time, description, tag)
                 VALUES ($1, $2, $3, $4, $5, $6)
@@ -64,6 +111,48 @@ function createDeadlinesRouter({ pool }) {
                 VALUES ($1, $2, true, false)
             `, [userId, deadlineId]);
 
+            if (normalizedSharedWith.length > 0) {
+                await pool.query(`
+                    INSERT INTO user_deadlines (user_id, deadline_id, is_owner, completed)
+                    SELECT x.user_id, $1, false, false
+                    FROM UNNEST($2::int[]) AS x(user_id)
+                    ON CONFLICT (user_id, deadline_id) DO NOTHING
+                `, [deadlineId, normalizedSharedWith]);
+
+                const meResult = await pool.query(`
+                    SELECT COALESCE(NULLIF(name, ''), login) AS display_name
+                    FROM users
+                    WHERE id = $1
+                `, [userId]);
+                const displayName = meResult.rows[0]?.display_name || "Пользователь";
+
+                const message = `${displayName} поделился(ась) с вами дедлайном "${title}"`;
+                for (const targetUserId of normalizedSharedWith) {
+                    await pool.query(`
+                        INSERT INTO public.notifications (user_id, deadline_id, type, message, status, send_time, created_at, dedupe_key, payload)
+                        VALUES (
+                            $1,
+                            $2,
+                            'group_deadline_shared',
+                            $3,
+                            'unread',
+                            timezone('Europe/Moscow', now()),
+                            timezone('Europe/Moscow', now()),
+                            $4,
+                            jsonb_build_object('deadline_id', $2::int, 'from_user_id', $5::int)
+                        )
+                        ON CONFLICT (dedupe_key) DO NOTHING
+                    `, [
+                        targetUserId,
+                        deadlineId,
+                        message,
+                        `group_deadline_shared:${targetUserId}:${deadlineId}`,
+                        userId,
+                    ]);
+                    emitUserNotificationChanged(targetUserId);
+                }
+            }
+
             res.status(201).json({
                 id: deadlineId,
                 subject: subject || "",
@@ -72,7 +161,9 @@ function createDeadlinesRouter({ pool }) {
                 time: time || "",
                 description: description || "",
                 tag,
-                completed: false
+                completed: false,
+                is_owner: true,
+                shared_user_ids: [userId, ...normalizedSharedWith]
             });
         } catch (err) {
             console.error("POST /api/deadlines error:", err);
@@ -84,16 +175,47 @@ function createDeadlinesRouter({ pool }) {
     router.put("/:id", async (req, res) => {
         const userId = req.session.userId;
         const deadlineId = req.params.id;
-        const { subject, title, date, time, description, tag } = req.body;
+        const { subject, title, date, time, description, tag, sharedWithUserIds } = req.body;
 
         try {
             const checkRes = await pool.query(`
-                SELECT 1 FROM user_deadlines
+                SELECT is_owner FROM user_deadlines
                 WHERE user_id = $1 AND deadline_id = $2
             `, [userId, deadlineId]);
 
             if (checkRes.rowCount === 0) {
                 return res.status(404).json({ error: "Deadline not found or not owned" });
+            }
+
+            const isOwner = Boolean(checkRes.rows[0].is_owner);
+
+            if (sharedWithUserIds !== undefined) {
+                if (!isOwner) {
+                    return res.status(403).json({ error: "Только владелец может менять участников дедлайна" });
+                }
+
+                const normalizedSharedWith = normalizeSharedWith(sharedWithUserIds, userId);
+                if (normalizedSharedWith.length > 0) {
+                    const friendIdSet = await getFriendIdSet(userId);
+                    const hasNonFriend = normalizedSharedWith.some((friendId) => !friendIdSet.has(friendId));
+                    if (hasNonFriend) {
+                        return res.status(400).json({ error: "Можно делиться дедлайном только с друзьями" });
+                    }
+                }
+
+                await pool.query(`
+                    DELETE FROM user_deadlines
+                    WHERE deadline_id = $1 AND is_owner = false
+                `, [deadlineId]);
+
+                if (normalizedSharedWith.length > 0) {
+                    await pool.query(`
+                        INSERT INTO user_deadlines (user_id, deadline_id, is_owner, completed)
+                        SELECT x.user_id, $1, false, false
+                        FROM UNNEST($2::int[]) AS x(user_id)
+                        ON CONFLICT (user_id, deadline_id) DO NOTHING
+                    `, [deadlineId, normalizedSharedWith]);
+                }
             }
 
             await pool.query(`
