@@ -1,0 +1,20 @@
+{
+  "name": "studyflow",
+  "version": "0.1.0",
+  "private": true,
+  "description": "StudyFlow — веб-приложение для учёбы: расписание, дедлайны, календарь, друзья и уведомления.",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server/server.js",
+    "db:init": "node --env-file-if-exists=.env scripts/init-db.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "express": "^5.2.1",
+    "express-session": "^1.19.0",
+    "node-cron": "^4.2.1",
+    "pg": "^8.20.0"
+  }
+}

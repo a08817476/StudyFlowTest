@@ -1,0 +1,18 @@
+# Зависимости
+node_modules/
+
+# IDE / редакторы
+.idea/
+.vscode/
+*.iml
+
+# Переменные окружения и секреты
+.env
+.env.*
+!.env.example
+
+# Логи и временные файлы
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

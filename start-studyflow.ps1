@@ -1,11 +1,11 @@
-$ErrorActionPreference = "Stop"
+﻿$ErrorActionPreference = "Stop"
 
-$projectDir = Join-Path $PSScriptRoot "project"
+$projectDir = $PSScriptRoot
 $url = "http://localhost:3000/"
 $port = 3000
 
-if (-not (Test-Path -LiteralPath $projectDir)) {
-  throw "Не найден каталог проекта: $projectDir"
+if (-not (Test-Path -LiteralPath (Join-Path $projectDir "package.json"))) {
+  throw "Не найден проект в каталоге: $projectDir"
 }
 
 try {
@@ -30,4 +30,3 @@ if (-not $alreadyRunning) {
 }
 
 Start-Process $url | Out-Null
-
