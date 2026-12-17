@@ -5,6 +5,35 @@
 
 const pool = require("../../server/db");
 
+function normalizeLessonNumber(lesson, lessonIndex) {
+    const directCandidates = [
+        lesson?.number,
+        lesson?.lessonNumber,
+        lesson?.order,
+        lesson?.index,
+    ];
+
+    for (const candidate of directCandidates) {
+        const parsed = Number(candidate);
+        if (Number.isInteger(parsed) && parsed > 0) {
+            return parsed;
+        }
+    }
+
+    const textCandidates = [lesson?.originalTimeTitle, lesson?.timeRange];
+    for (const text of textCandidates) {
+        const match = String(text || "").match(/\d+/);
+        if (!match) continue;
+        const parsed = Number(match[0]);
+        if (Number.isInteger(parsed) && parsed > 0) {
+            return parsed;
+        }
+    }
+
+    // Fallback: порядок в массиве уроков текущего дня (1..N).
+    return lessonIndex + 1;
+}
+
 // БЛОК: Сохранение расписания конкретной группы в таблицы базы данных.
 async function saveToDB(data, groupName) {
     if (!groupName) {
@@ -32,11 +61,13 @@ async function saveToDB(data, groupName) {
             for (const day of item.days) {
                 if (!day.lessons) continue;
 
-                for (const lesson of day.lessons) {
+                for (const [lessonIndex, lesson] of day.lessons.entries()) {
                     const startAt = new Date(lesson.startAt);
                     const endAt = new Date(lesson.endAt);
+                    const lessonNumber = normalizeLessonNumber(lesson, lessonIndex);
 
                     if (startAt < semStart || startAt > semEnd) continue;
+                    if (Number.isNaN(startAt.getTime()) || Number.isNaN(endAt.getTime())) continue;
 
                     const dayDate = startAt.toISOString().split("T")[0];
                     const weekNumber = day.info.weekNumber;
@@ -54,7 +85,7 @@ async function saveToDB(data, groupName) {
                         weekNumber,
                         dayDate,
                         day.info.type,
-                        lesson.number,
+                        lessonNumber,
                         lesson.trainingId || null,
                         lesson.lessonName || null,
                         startAt,
